@@ -196,6 +196,9 @@ pub const DESKTOP_PROFILE_FLOOR: &[&str] = &[
     "inferenceGatewayBaseUrl",
     "inferenceGatewayApiKey",
     "inferenceGatewayAuthScheme",
+    // Claude Desktop writes "interactive" after auth failures, which suppresses
+    // inferenceGatewayApiKey and forces SSO discovery against non-SSO gateways.
+    "inferenceCredentialKind",
     "inferenceModels",
     // 路由 / 聚合模式写 true（只为让本地 /v1/models 补上模型说明），直连模式清掉
     "modelDiscoveryEnabled",
@@ -279,6 +282,12 @@ mod tests {
         ] {
             assert!(!claude_floor_top(key), "{key} must stay a user key");
         }
+    }
+
+    #[test]
+    fn desktop_profile_floor_clears_credential_kind() {
+        assert!(desktop_profile_floor("inferenceCredentialKind"));
+        assert!(!desktop_profile_floor("coworkEgressAllowedHosts"));
     }
 
     #[test]
