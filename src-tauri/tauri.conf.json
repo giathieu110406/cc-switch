@@ -37,7 +37,7 @@
     "targets": "all",
     "createUpdaterArtifacts": true,
     "publisher": "CC Switch",
-    "homepage": "https://ccswitch.io",
+    "homepage": "https://github.com/giathieu110406/cc-switch",
     "copyright": "Copyright (c) 2025-2026 Jason Young",
     "category": "DeveloperTool",
     "shortDescription": "All-in-One Assistant for Claude Code, Codex, Gemini CLI & more AI coding tools",
@@ -65,10 +65,9 @@
       }
     },
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM4MDI4QzlBNTczOTI4RTMKUldUaktEbFhtb3dDeUM5US9kT0FmdGR5Ti9vQzcwa2dTMlpibDVDUmQ2M0VGTzVOWnd0SGpFVlEK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU1MkJFRDJGQTY5QjQwNDIKUldSQ1FKdW1MKzByNVc3U25PWXp5Q2l4TmVVclovZTFMYzdqN1FWZkxGYVhWRkYyYW1rd3kwenIK",
       "endpoints": [
-        "https://dl.ccswitch.io/latest.json",
-        "https://github.com/farion1231/cc-switch/releases/latest/download/latest.json"
+        "https://github.com/giathieu110406/cc-switch/releases/latest/download/latest.json"
       ]
     }
   }

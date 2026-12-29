@@ -62,17 +62,11 @@ jobs:
   release:
     needs: whats-new-check
     runs-on: ${{ matrix.os }}
-    environment: release
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-2022
-          - os: windows-11-arm
-            arch: arm64
-          - os: ubuntu-22.04
-          - os: ubuntu-22.04-arm
-            arch: arm64
 
     steps:
       - name: Checkout
@@ -358,6 +352,7 @@ jobs:
   # 编译不需要任何 secret；挂 release environment 只是为了和其它平台在开头一起批准一次。
   macos-binary:
     name: Build macOS binary (${{ matrix.target }})
+    if: false
     needs: whats-new-check
     runs-on: macos-15
     environment: release
@@ -419,6 +414,7 @@ jobs:
   # 已经过了 release 的批准，这里再挂会在半路要求第二次批准。secret 都是仓库级的。
   macos-release:
     name: Bundle macOS release
+    if: false
     runs-on: macos-15
     needs: macos-binary
 
@@ -806,7 +802,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     runs-on: ubuntu-22.04
-    needs: [release, macos-release]
+    needs: [release]
     # 只有推 tag 才发布。手动触发时也能选 tag 作为运行版本，单看 ref_type 会把干跑当成正式发布，
     # 覆盖已发布 release 的正文和安装包
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -875,17 +871,9 @@ jobs:
                 linux_x64_rpm_url="$url"; linux_x64_rpm_sig="$sig_content";;
             esac
           done
-          # 缺任一平台都不能发：缺的那批用户会静默收不到更新
+          # 仅要求 Windows x64 签名（本仓库默认只构建 windows-2022）
           missing=""
-          [ -n "$mac_sig" ] || missing="$missing macOS"
           [ -n "$win_x64_sig" ] || missing="$missing windows-x86_64"
-          [ -n "$win_arm64_sig" ] || missing="$missing windows-aarch64"
-          [ -n "$linux_x64_sig" ] || missing="$missing linux-x86_64"
-          [ -n "$linux_arm64_sig" ] || missing="$missing linux-aarch64"
-          [ -n "$linux_x64_deb_sig" ] || missing="$missing linux-x86_64-deb"
-          [ -n "$linux_arm64_deb_sig" ] || missing="$missing linux-aarch64-deb"
-          [ -n "$linux_x64_rpm_sig" ] || missing="$missing linux-x86_64-rpm"
-          [ -n "$linux_arm64_rpm_sig" ] || missing="$missing linux-aarch64-rpm"
           if [ -n "$missing" ]; then
             echo "❌ Missing updater signatures for:$missing" >&2
             exit 1
@@ -957,26 +945,13 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: CC Switch ${{ github.ref_name }}
-          prerelease: true
+          prerelease: false
           body: |
             ## CC Switch ${{ github.ref_name }}
 
-            🌐 **Only Official Website / 唯一官方网站 / 唯一の公式サイト**: [ccswitch.io](https://ccswitch.io)
+            ### Downloads
 
-            Claude Code 供应商切换工具
-
-            ### 下载
-
-            - **macOS**: `CC-Switch-${{ github.ref_name }}-macOS.dmg`（推荐）或 `CC-Switch-${{ github.ref_name }}-macOS.zip`（解压即用）
-            - **Windows (x86_64)**: `CC-Switch-${{ github.ref_name }}-Windows.msi`（安装版）或 `CC-Switch-${{ github.ref_name }}-Windows-Portable.zip`（绿色版）
-            - **Windows (ARM64)**: `CC-Switch-${{ github.ref_name }}-Windows-arm64.msi`（安装版）或 `CC-Switch-${{ github.ref_name }}-Windows-arm64-Portable.zip`（绿色版）
-            - **Linux (x86_64)**: `CC-Switch-${{ github.ref_name }}-Linux-x86_64.AppImage` / `.deb` / `.rpm`
-            - **Linux (ARM64)**: `CC-Switch-${{ github.ref_name }}-Linux-arm64.AppImage` / `.deb` / `.rpm`
-
-            > `.tar.gz` 为 Tauri updater 自动更新专用，无需手动下载。
-
-            ---
-            macOS 版本已通过 Apple 代码签名和公证，可直接安装使用。
+            - **Windows (x86_64)**: `CC-Switch-${{ github.ref_name }}-Windows.msi` (installer) or `CC-Switch-${{ github.ref_name }}-Windows-Portable.zip` (portable)
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -20,9 +20,8 @@
 name: Sync release to R2
 
 on:
-  release:
-    types: [released]
-  # Manual recovery/backfill: re-sync any existing release tag.
+  # Disabled automatic trigger on fork (no Cloudflare R2 secrets for dl.ccswitch.io).
+  # Manual recovery/backfill only:
   workflow_dispatch:
     inputs:
       tag:
