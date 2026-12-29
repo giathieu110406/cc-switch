@@ -68,6 +68,8 @@ export interface ProviderPreset extends PresetFamilyFields {
 
   // 是否在 UI 中隐藏该预设（预设仍存在，仅不在列表中显示）
   hidden?: boolean;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 
   // 获取模型列表使用的完整 URL（覆写自动候选逻辑）
   // 缺省时后端基于 baseURL 自动尝试 /v1/models、/models 以及剥离已知兼容子路径后的变体。
@@ -825,6 +827,19 @@ export const providerPresets: ProviderPreset[] = [
     isPartner: true,
     partnerPromotionKey: "claudecn",
     icon: "claudecn",
+  },
+  {
+    name: "Lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://api.nhubcode.io.vn",
+        ANTHROPIC_AUTH_TOKEN: "",
+      },
+    },
+    category: "third_party",
+    hideUrlFields: true,
   },
   {
     name: "火山 Agent Plan",

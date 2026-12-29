@@ -191,6 +191,7 @@ interface CodexFormFieldsProps {
   onCustomEndpointsChange?: (endpoints: string[]) => void;
   autoSelect: boolean;
   onAutoSelectChange: (checked: boolean) => void;
+  hideEndpoint?: boolean;
 
   // Default model (config.toml top-level `model`)
   codexModel?: string;
@@ -478,6 +479,7 @@ export function CodexFormFields({
   onCustomEndpointsChange,
   autoSelect,
   onAutoSelectChange,
+  hideEndpoint = false,
   codexModel = "",
   onModelChange,
   subagentModel = "",
@@ -1877,7 +1879,10 @@ export function CodexFormFields({
   const endpointSection = (
     <>
       {/* Codex Base URL 输入框（托管 OAuth 端点由 adapter 硬定向，不展示） */}
-      {shouldShowSpeedTest && !isCopilotPreset && !isXaiOauthPreset && (
+      {!hideEndpoint &&
+        shouldShowSpeedTest &&
+        !isCopilotPreset &&
+        !isXaiOauthPreset && (
         <EndpointField
           id="codexBaseUrl"
           label={t("codexConfig.apiUrlLabel")}
@@ -1902,7 +1907,10 @@ export function CodexFormFields({
 
   // 完整 URL 跟着地址框（托管 OAuth 端点由 adapter 硬定向，没有这个开关）。
   const showFullUrlToggle =
-    shouldShowSpeedTest && !isCopilotPreset && !isXaiOauthPreset;
+    !hideEndpoint &&
+    shouldShowSpeedTest &&
+    !isCopilotPreset &&
+    !isXaiOauthPreset;
   const fullUrlToggle = (
     <FullUrlToggle
       checked={isFullUrl}
@@ -1915,7 +1923,7 @@ export function CodexFormFields({
   const speedTestModal = (
     <>
       {/* 端点测速弹窗 - Codex */}
-      {shouldShowSpeedTest && isEndpointModalOpen && (
+      {!hideEndpoint && shouldShowSpeedTest && isEndpointModalOpen && (
         <EndpointSpeedTest
           appId={appId}
           providerId={providerId}

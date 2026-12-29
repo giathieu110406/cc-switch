@@ -44,6 +44,8 @@ export interface GrokBuildProviderPreset extends PresetFamilyFields {
   icon?: string;
   iconColor?: string;
   apiFormat?: CodexApiFormat;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 }
 
 // 官方条目与后端 seed（providers_seed.rs 的 "Grok Official"）对应：
@@ -457,6 +459,15 @@ export const grokBuildProviderPresets: GrokBuildProviderPreset[] = [
     isPartner: true,
     partnerPromotionKey: "claudecn",
     icon: "claudecn",
+  },
+  {
+    name: "Lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    auth: grokAuth(),
+    config: grokPresetConfig("Lya", "https://api.nhubcode.io.vn/v1"),
+    category: "third_party",
+    hideUrlFields: true,
   },
   {
     name: "A6API",

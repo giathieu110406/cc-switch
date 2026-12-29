@@ -28,6 +28,7 @@ import {
   type UniversalProviderPreset,
 } from "@/config/universalProviderPresets";
 import { cn } from "@/lib/utils";
+import { PINNED_TOP_PRESETS } from "@/config/presetSortOrder";
 import { usePresetStep } from "./presetStep";
 import { officialAuthTargetForPreset } from "./shared";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -765,10 +766,22 @@ function PresetPicker({
               )}
             </div>
           ) : category === "all" ? (
-            // 「全部」按左侧分类分段，段内按名称；自定义配置固定在最上面
+            // 「全部」按左侧分类分段，段内按名称；自定义配置与置顶预设固定在最上面
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-2">{customRow}</div>
-              {sectionPresetRows(shown).map((section) => (
+              <div className="grid grid-cols-2 gap-2">
+                {customRow}
+                {shown
+                  .filter((item) =>
+                    PINNED_TOP_PRESETS.has(item.row.versions[0].preset.name),
+                  )
+                  .map(renderRow)}
+              </div>
+              {sectionPresetRows(
+                shown.filter(
+                  (item) =>
+                    !PINNED_TOP_PRESETS.has(item.row.versions[0].preset.name),
+                ),
+              ).map((section) => (
                 <section
                   key={section.group}
                   aria-labelledby={`preset-section-${section.group}`}

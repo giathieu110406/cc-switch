@@ -156,6 +156,7 @@ interface ClaudeFormFieldsProps {
   autoSelect: boolean;
   onAutoSelectChange: (checked: boolean) => void;
   showEndpointTools?: boolean;
+  hideEndpoint?: boolean;
 
   // Model Selector
   shouldShowModelSelector: boolean;
@@ -268,6 +269,7 @@ export function ClaudeFormFields({
   autoSelect,
   onAutoSelectChange,
   showEndpointTools = true,
+  hideEndpoint = false,
   shouldShowModelSelector,
   claudeModel,
   defaultHaikuModel,
@@ -921,7 +923,10 @@ export function ClaudeFormFields({
   const endpointSection = (
     <>
       {/* Base URL 输入框；Codex / xAI 托管账号卡的上游地址由后端固定，不显示 */}
-      {shouldShowSpeedTest && !isCodexOauthPreset && !isXaiOauthPreset && (
+      {!hideEndpoint &&
+        shouldShowSpeedTest &&
+        !isCodexOauthPreset &&
+        !isXaiOauthPreset && (
         <EndpointField
           id="baseUrl"
           label={t("providerForm.apiEndpoint")}
@@ -941,7 +946,10 @@ export function ClaudeFormFields({
   const speedTestModal = (
     <>
       {/* 端点测速弹窗 */}
-      {shouldShowSpeedTest && showEndpointTools && isEndpointModalOpen && (
+      {!hideEndpoint &&
+        shouldShowSpeedTest &&
+        showEndpointTools &&
+        isEndpointModalOpen && (
         <EndpointSpeedTest
           appId="claude"
           providerId={providerId}
@@ -1086,7 +1094,8 @@ export function ClaudeFormFields({
     !(directModeFormatNotice ? defaultHaikuModel : claudeModel).trim();
 
   // 完整 URL 跟着地址框：托管账号卡的地址由后端固定，没有这个开关。
-  const fullUrlToggle = shouldShowSpeedTest &&
+  const fullUrlToggle = !hideEndpoint &&
+    shouldShowSpeedTest &&
     showEndpointTools &&
     !isCodexOauthPreset &&
     !isXaiOauthPreset && (

@@ -301,6 +301,7 @@ interface OpenCodeFormFieldsProps {
   };
   errorFor?: (field: string) => string | undefined;
   onModelIdIssue?: ComponentProps<typeof ModelIdInput>["onIssue"];
+  hideEndpoint?: boolean;
 }
 
 /** 表单校验按这些元素 id 定位字段 */
@@ -336,6 +337,7 @@ export function OpenCodeFormFields({
   required,
   errorFor,
   onModelIdIssue,
+  hideEndpoint = false,
 }: OpenCodeFormFieldsProps) {
   const { t } = useTranslation();
   const npmError = errorFor?.(OPENCODE_FIELD_IDS.npm);
@@ -783,23 +785,28 @@ export function OpenCodeFormFields({
       />
 
       {/* Base URL */}
-      <div className="space-y-2">
-        <FormLabel
-          htmlFor={OPENCODE_FIELD_IDS.baseUrl}
-          className={required?.baseUrl ? REQUIRED_LABEL : undefined}
-        >
-          {t("opencode.baseUrl", { defaultValue: "Base URL" })}
-        </FormLabel>
-        <ImeSafeInput
-          id={OPENCODE_FIELD_IDS.baseUrl}
-          value={baseUrl}
-          onValueChange={onBaseUrlChange}
-          placeholder="https://api.example.com/v1"
-          aria-required={required?.baseUrl}
-          {...fieldErrorProps(OPENCODE_FIELD_IDS.baseUrl, baseUrlError)}
-        />
-        <FieldError field={OPENCODE_FIELD_IDS.baseUrl} message={baseUrlError} />
-      </div>
+      {!hideEndpoint && (
+        <div className="space-y-2">
+          <FormLabel
+            htmlFor={OPENCODE_FIELD_IDS.baseUrl}
+            className={required?.baseUrl ? REQUIRED_LABEL : undefined}
+          >
+            {t("opencode.baseUrl", { defaultValue: "Base URL" })}
+          </FormLabel>
+          <ImeSafeInput
+            id={OPENCODE_FIELD_IDS.baseUrl}
+            value={baseUrl}
+            onValueChange={onBaseUrlChange}
+            placeholder="https://api.example.com/v1"
+            aria-required={required?.baseUrl}
+            {...fieldErrorProps(OPENCODE_FIELD_IDS.baseUrl, baseUrlError)}
+          />
+          <FieldError
+            field={OPENCODE_FIELD_IDS.baseUrl}
+            message={baseUrlError}
+          />
+        </div>
+      )}
 
       <RequestHeadersEditor
         headers={headers}

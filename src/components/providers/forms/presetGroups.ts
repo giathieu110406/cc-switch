@@ -63,8 +63,17 @@ export function presetGroup(preset: AnyPreset): PresetGroup {
   }
 }
 
+/** 预设是否要求隐藏所有 URL / 端点展示 */
+export function presetHidesUrlFields(preset: AnyPreset): boolean {
+  return Boolean(
+    "hideUrlFields" in preset &&
+      (preset as { hideUrlFields?: boolean }).hideUrlFields,
+  );
+}
+
 /** 网址的主机名（去掉 www.） */
 export function presetDomain(preset: AnyPreset): string {
+  if (presetHidesUrlFields(preset)) return "";
   const url = (preset as PresetFields).websiteUrl;
   if (!url) return "";
   try {

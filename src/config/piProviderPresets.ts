@@ -47,6 +47,8 @@ export interface PiProviderPreset extends PresetFamilyFields {
   theme?: PresetTheme;
   icon?: string;
   iconColor?: string;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 }
 
 const OPENAI_COMPLETIONS_COMPAT = {
@@ -1070,6 +1072,21 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     isPartner: true,
     partnerPromotionKey: "claudecn",
     icon: "claudecn",
+  },
+  {
+    name: "Lya",
+    providerKey: "cc-switch-lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    settingsConfig: {
+      name: "Lya",
+      baseUrl: "https://api.nhubcode.io.vn",
+      api: "anthropic-messages",
+      apiKey: "",
+      models: runApiModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
   },
   {
     name: "火山 Agent Plan",

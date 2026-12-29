@@ -18,6 +18,8 @@ export interface OpenCodeProviderPreset extends PresetFamilyFields {
   icon?: string;
   iconColor?: string;
   isCustomTemplate?: boolean;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 }
 
 export const opencodeNpmPackages = [
@@ -1858,6 +1860,30 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
       apiKey: {
         label: "API Key",
         placeholder: "",
+        editorValue: "",
+      },
+    },
+  },
+  {
+    name: "Lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    settingsConfig: {
+      npm: "@ai-sdk/anthropic",
+      name: "Lya",
+      options: {
+        baseURL: "https://api.nhubcode.io.vn",
+        apiKey: "",
+        setCacheKey: true,
+      },
+      models: runApiModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "Dán key từ nút Copy trên trang đơn hàng",
         editorValue: "",
       },
     },

@@ -65,6 +65,7 @@ import {
   validateGrokBuildConfigSyntax,
 } from "@/utils/grokBuildConfig";
 import { resolveProviderIcon } from "@/utils/providerIcon";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 import { positiveInteger } from "@/lib/modelMetadata";
 import { settingsApi } from "@/lib/api";
 import { useDraftEditorProjection } from "./hooks/useDraftEditorProjection";
@@ -309,9 +310,14 @@ export function GrokBuildProviderForm({
   ];
   const { errorFor, blockSave } = useFormIssues(issues, selectedPresetId ?? "");
   // 「获取 API Key」优先用预设的 apiKeyUrl（带推广参数），与 useApiKeyLink 一致
-  const apiKeyLinkUrl =
-    grokPresetEntries.find((entry) => entry.id === selectedPresetId)?.preset
-      .apiKeyUrl || websiteUrl;
+  const selectedPreset = grokPresetEntries.find(
+    (entry) => entry.id === selectedPresetId,
+  )?.preset;
+  const apiKeyLinkUrl = selectedPreset?.apiKeyUrl || websiteUrl;
+  const hideUrlFields =
+    Boolean(selectedPreset?.hideUrlFields) ||
+    isHiddenUrl(baseUrl) ||
+    isHiddenUrl(websiteUrl);
 
   useEffect(() => {
     onSubmittingChange?.(isSubmitting);
@@ -566,7 +572,11 @@ export function GrokBuildProviderForm({
           disabled={!isOfficial && Boolean(configSyntaxError)}
           className="min-w-0 space-y-6 border-0 p-0 disabled:opacity-50"
         >
-          <BasicFormFields form={form} nameError={errorFor(NAME_FIELD)} />
+          <BasicFormFields
+            form={form}
+            nameError={errorFor(NAME_FIELD)}
+            hideWebsiteUrl={hideUrlFields}
+          />
 
           {isOfficial && (
             <OfficialAccountManagedInfo
@@ -605,8 +615,8 @@ export function GrokBuildProviderForm({
                   syncStructuredConfig({ apiKey: value });
                 }}
                 category={category}
-                shouldShowApiKeyLink={Boolean(apiKeyLinkUrl)}
-                websiteUrl={apiKeyLinkUrl}
+                shouldShowApiKeyLink={!hideUrlFields && Boolean(apiKeyLinkUrl)}
+                websiteUrl={hideUrlFields ? "" : apiKeyLinkUrl}
                 isPartner={isPartner}
                 partnerPromotionKey={partnerPromotionKey}
                 shouldShowSpeedTest
@@ -622,6 +632,7 @@ export function GrokBuildProviderForm({
                 onCustomEndpointsChange={setDraftCustomEndpoints}
                 autoSelect={endpointAutoSelect}
                 onAutoSelectChange={setEndpointAutoSelect}
+                hideEndpoint={hideUrlFields}
                 codexModel={upstreamModel}
                 onModelChange={(value) => {
                   setUpstreamModel(value);
@@ -726,7 +737,7 @@ export function GrokBuildProviderForm({
         {/* 官方条目编辑态同样给 config.toml 入口（与 Codex/Gemini 官方卡一致）：
             显示的是切到官方后的 live 投影，改的是全局设置；新增流程走 ensure
             seed（行内容固定为空快照），没有编辑器可给。 */}
-        {(!isOfficial || initialData) && (
+        {(!isOfficial || initialData) && !hideUrlFields && (
           <div className="space-y-2">
             <FormLabel htmlFor={CONFIG_FIELD}>
               {t("grokBuild.rawConfig", { defaultValue: "config.toml" })}

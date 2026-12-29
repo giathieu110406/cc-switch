@@ -45,6 +45,8 @@ export interface OpenClawProviderPreset extends PresetFamilyFields {
   isCustomTemplate?: boolean;
   /** Suggested default model configuration */
   suggestedDefaults?: OpenClawSuggestedDefaults;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 }
 
 function rebaseOpenClawModelRef(modelRef: string, providerKey: string): string {
@@ -2290,6 +2292,36 @@ export const openclawProviderPresets: OpenClawProviderPreset[] = [
         "claudecn/claude-opus-5-5": { alias: "Opus" },
         "claudecn/claude-sonnet-5-5": { alias: "Sonnet" },
         "claudecn/claude-haiku-5-5": { alias: "Haiku" },
+      },
+    },
+  },
+  {
+    name: "Lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    settingsConfig: {
+      baseUrl: "https://api.nhubcode.io.vn",
+      apiKey: "",
+      api: "anthropic-messages",
+      models: runApiModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "Dán key từ nút Copy trên trang đơn hàng",
+        editorValue: "",
+      },
+    },
+    suggestedDefaults: {
+      model: {
+        primary: "lya/claude-sonnet-5-5",
+      },
+      modelCatalog: {
+        "lya/claude-opus-5-5": { alias: "Opus" },
+        "lya/claude-sonnet-5-5": { alias: "Sonnet" },
+        "lya/claude-haiku-5-5": { alias: "Haiku" },
       },
     },
   },

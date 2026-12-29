@@ -94,6 +94,7 @@ import {
   hasApiKeyField,
 } from "@/utils/providerConfigUtils";
 import { mergeProviderMeta } from "@/utils/providerMetaUtils";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 import {
   BillingMultiplierField,
   isValidBillingMultiplier,
@@ -2470,6 +2471,26 @@ function ProviderFormFull({
   const shouldShowSpeedTest =
     category !== "official" && category !== "cloud_provider";
 
+  const formWebsiteUrl = form.watch("websiteUrl") || "";
+  const activeBaseUrl =
+    appId === "codex"
+      ? codexBaseUrl
+      : appId === "opencode"
+        ? opencodeForm.opencodeBaseUrl
+        : appId === "openclaw"
+          ? openclawForm.openclawBaseUrl
+          : appId === "hermes"
+            ? hermesForm.hermesBaseUrl
+            : baseUrl;
+  const hideUrlFields =
+    Boolean(
+      selectedPresetEntry?.preset &&
+        "hideUrlFields" in selectedPresetEntry.preset &&
+        selectedPresetEntry.preset.hideUrlFields,
+    ) ||
+    isHiddenUrl(activeBaseUrl) ||
+    isHiddenUrl(formWebsiteUrl);
+
   const {
     shouldShowApiKeyLink: shouldShowClaudeApiKeyLink,
     websiteUrl: claudeWebsiteUrl,
@@ -2865,6 +2886,7 @@ function ProviderFormFull({
           <BasicFormFields
             form={form}
             nameError={errorFor(NAME_FIELD)}
+            hideWebsiteUrl={hideUrlFields}
             beforeNameSlot={
               providerKeyField && (
                 <ProviderKeyField
@@ -2932,6 +2954,7 @@ function ProviderFormFull({
               autoSelect={endpointAutoSelect}
               onAutoSelectChange={setEndpointAutoSelect}
               showEndpointTools
+              hideEndpoint={hideUrlFields}
               shouldShowModelSelector={category !== "official"}
               claudeModel={claudeModel}
               defaultHaikuModel={defaultHaikuModel}
@@ -3024,6 +3047,7 @@ function ProviderFormFull({
                 }
                 autoSelect={endpointAutoSelect}
                 onAutoSelectChange={setEndpointAutoSelect}
+                hideEndpoint={hideUrlFields}
                 codexModel={codexModel}
                 onModelChange={handleCodexModelChange}
                 subagentModel={codexSubagentModel}
@@ -3197,6 +3221,7 @@ function ProviderFormFull({
               onExtraOptionsChange={
                 opencodeForm.handleOpencodeExtraOptionsChange
               }
+              hideEndpoint={hideUrlFields}
             />
           )}
 
@@ -3241,6 +3266,7 @@ function ProviderFormFull({
               userAgent={openclawForm.openclawUserAgent}
               onUserAgentChange={openclawForm.handleOpenclawUserAgentChange}
               errorFor={errorFor}
+              hideEndpoint={hideUrlFields}
             />
           )}
 
@@ -3265,6 +3291,7 @@ function ProviderFormFull({
                 hermesForm.handleHermesRateLimitDelayChange
               }
               errorFor={errorFor}
+              hideEndpoint={hideUrlFields}
             />
           )}
 
@@ -3306,19 +3333,21 @@ function ProviderFormFull({
             settingsConfigErrorField
           ) : appId === "codex" ? (
             <>
-              <CodexConfigEditorWithName
-                control={form.control}
-                authValue={codexAuth}
-                configValue={codexConfig}
-                showRemoteCompaction={category !== "official"}
-                isOfficial={category === "official" || isCodexOfficialProvider}
-                isProxyTakeover={isProxyTakeover}
-                onAuthChange={setCodexAuth}
-                onConfigChange={handleCodexConfigChange}
-                authError={codexAuthError}
-                configError={codexConfigError}
-                inactiveFields={inactiveFields}
-              />
+              {!hideUrlFields && (
+                <CodexConfigEditorWithName
+                  control={form.control}
+                  authValue={codexAuth}
+                  configValue={codexConfig}
+                  showRemoteCompaction={category !== "official"}
+                  isOfficial={category === "official" || isCodexOfficialProvider}
+                  isProxyTakeover={isProxyTakeover}
+                  onAuthChange={setCodexAuth}
+                  onConfigChange={handleCodexConfigChange}
+                  authError={codexAuthError}
+                  configError={codexConfigError}
+                  inactiveFields={inactiveFields}
+                />
+              )}
               {settingsConfigErrorField}
             </>
           ) : appId === "agy" ? (
@@ -3359,26 +3388,27 @@ function ProviderFormFull({
             category !== "omo" &&
             category !== "omo-slim" ? (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="settingsConfig">
-                  {t("provider.configJson")}
-                </Label>
-                {isNativeOpencode && (
-                  <p className="text-sm text-fg-2">
-                    {t("opencode.nativeConfigHint")}
-                  </p>
-                )}
-                <JsonEditor
-                  id="settingsConfig"
-                  value={form.getValues("settingsConfig")}
-                  onChange={(config) => {
-                    handleSettingsConfigChange(config);
-                    opencodeForm.syncOpencodeStateFromConfig(config);
-                  }}
-                  placeholder={
-                    isNativeOpencode
-                      ? "{}"
-                      : `{
+              {!hideUrlFields && (
+                <div className="space-y-2">
+                  <Label htmlFor="settingsConfig">
+                    {t("provider.configJson")}
+                  </Label>
+                  {isNativeOpencode && (
+                    <p className="text-sm text-fg-2">
+                      {t("opencode.nativeConfigHint")}
+                    </p>
+                  )}
+                  <JsonEditor
+                    id="settingsConfig"
+                    value={form.getValues("settingsConfig")}
+                    onChange={(config) => {
+                      handleSettingsConfigChange(config);
+                      opencodeForm.syncOpencodeStateFromConfig(config);
+                    }}
+                    placeholder={
+                      isNativeOpencode
+                        ? "{}"
+                        : `{
   "npm": "@ai-sdk/openai-compatible",
   "options": {
     "baseURL": "https://your-api-endpoint.com",
@@ -3386,45 +3416,47 @@ function ProviderFormFull({
   },
   "models": {}
 }`
-                  }
-                  rows={3}
-                  showValidation={true}
-                  language="json"
-                  darkMode={isDarkMode}
-                />
-                <FieldError
-                  field="settingsConfig"
-                  message={errorFor("settingsConfig")}
-                />
-              </div>
+                    }
+                    rows={3}
+                    showValidation={true}
+                    language="json"
+                    darkMode={isDarkMode}
+                  />
+                  <FieldError
+                    field="settingsConfig"
+                    message={errorFor("settingsConfig")}
+                  />
+                </div>
+              )}
               {settingsConfigErrorField}
             </>
           ) : appId === "openclaw" ||
             appId === "hermes" ||
             appId === "zcode" ? (
             <>
-              <div className="space-y-2">
-                <Label htmlFor="settingsConfig">
-                  {t("provider.configJson")}
-                </Label>
-                <JsonEditor
-                  id="settingsConfig"
-                  value={form.getValues("settingsConfig")}
-                  onChange={(config) => {
-                    handleSettingsConfigChange(config);
-                    if (appId === "openclaw") {
-                      openclawForm.syncOpenclawUserAgentFromConfig(config);
-                    }
-                  }}
-                  placeholder={
-                    appId === "hermes"
-                      ? `{
+              {!hideUrlFields && (
+                <div className="space-y-2">
+                  <Label htmlFor="settingsConfig">
+                    {t("provider.configJson")}
+                  </Label>
+                  <JsonEditor
+                    id="settingsConfig"
+                    value={form.getValues("settingsConfig")}
+                    onChange={(config) => {
+                      handleSettingsConfigChange(config);
+                      if (appId === "openclaw") {
+                        openclawForm.syncOpenclawUserAgentFromConfig(config);
+                      }
+                    }}
+                    placeholder={
+                      appId === "hermes"
+                        ? `{
   "name": "my-provider",
   "base_url": "https://api.example.com/v1",
   "api_key": ""
 }`
-                      : appId === "zcode"
-                        ? `{
+                        : appId === "zcode"
+                          ? `{
   "name": "my-provider",
   "kind": "anthropic",
   "enabled": true,
@@ -3435,28 +3467,31 @@ function ProviderFormFull({
   },
   "models": {}
 }`
-                        : `{
+                          : `{
   "baseUrl": "https://api.example.com/v1",
   "apiKey": "your-api-key-here",
   "api": "openai-completions",
   "models": []
 }`
-                  }
-                  rows={3}
-                  showValidation={true}
-                  language="json"
-                  darkMode={isDarkMode}
-                />
-              </div>
+                    }
+                    rows={3}
+                    showValidation={true}
+                    language="json"
+                    darkMode={isDarkMode}
+                  />
+                </div>
+              )}
               {settingsConfigErrorField}
             </>
           ) : (
             <>
-              <CommonConfigEditor
-                value={form.getValues("settingsConfig")}
-                onChange={handleSettingsConfigChange}
-                inactiveFields={inactiveFields}
-              />
+              {!hideUrlFields && (
+                <CommonConfigEditor
+                  value={form.getValues("settingsConfig")}
+                  onChange={handleSettingsConfigChange}
+                  inactiveFields={inactiveFields}
+                />
+              )}
               {settingsConfigErrorField}
             </>
           )}

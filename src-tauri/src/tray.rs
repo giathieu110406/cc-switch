@@ -2043,6 +2043,10 @@ fn provider_hint(
         .split(['/', '?', '#'])
         .next()?
         .trim();
+    let host_lower = host.to_ascii_lowercase();
+    if host_lower == "api.nhubcode.io.vn" || host_lower.ends_with(".api.nhubcode.io.vn") {
+        return None;
+    }
     (!host.is_empty()).then(|| host.to_string())
 }
 

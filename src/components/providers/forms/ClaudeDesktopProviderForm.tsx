@@ -57,6 +57,7 @@ import { FullUrlToggle } from "./shared/FullUrlToggle";
 import { ModelDropdown } from "./shared/ModelDropdown";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { useApiKeyLink } from "./hooks/useApiKeyLink";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 import { providerSchema, type ProviderFormData } from "@/lib/schemas/provider";
 import type {
   ClaudeApiFormat,
@@ -392,6 +393,7 @@ export function ClaudeDesktopProviderForm({
     partnerPromotionKey?: string;
     providerType?: string;
     requiresOAuth?: boolean;
+    hideUrlFields?: boolean;
   } | null>(null);
   const [directRoutes, setDirectRoutes] = useState<RouteRow[]>(() => {
     const rows = initialRouteRows(initialData?.meta?.claudeDesktopModelRoutes);
@@ -671,6 +673,7 @@ export function ClaudeDesktopProviderForm({
       partnerPromotionKey: entry.preset.partnerPromotionKey,
       providerType: entry.preset.providerType,
       requiresOAuth: entry.preset.requiresOAuth,
+      hideUrlFields: entry.preset.hideUrlFields,
     });
     applyDesktopPreset(entry.preset);
   };
@@ -1173,6 +1176,11 @@ export function ClaudeDesktopProviderForm({
     </div>
   );
 
+  const hideUrlFields =
+    Boolean(activePreset?.hideUrlFields) ||
+    isHiddenUrl(baseUrl) ||
+    isHiddenUrl(form.watch("websiteUrl"));
+
   return (
     <Form {...form}>
       <form
@@ -1189,7 +1197,11 @@ export function ClaudeDesktopProviderForm({
           />
         )}
 
-        <BasicFormFields form={form} nameError={errorFor(NAME_FIELD)} />
+        <BasicFormFields
+          form={form}
+          nameError={errorFor(NAME_FIELD)}
+          hideWebsiteUrl={hideUrlFields}
+        />
 
         {isOfficial && (
           <div className="rounded-lg border border-border bg-subtle p-3 text-sm text-fg-2">
@@ -1241,35 +1253,37 @@ export function ClaudeDesktopProviderForm({
                 onChange={setApiKey}
                 required
                 error={errorFor("apiKey")}
-                shouldShowLink={shouldShowApiKeyLink}
-                websiteUrl={apiKeyLinkWebsiteUrl}
+                shouldShowLink={!hideUrlFields && shouldShowApiKeyLink}
+                websiteUrl={hideUrlFields ? "" : apiKeyLinkWebsiteUrl}
                 isPartner={apiKeyLinkIsPartner}
                 partnerPromotionKey={apiKeyLinkPromotionKey}
               />
             )}
 
-            <EndpointField
-              id="baseUrl"
-              label={t("providerForm.apiEndpoint")}
-              value={baseUrl}
-              onChange={(v) => setBaseUrl(v)}
-              placeholder={t("providerForm.apiEndpointPlaceholder")}
-              hint={
-                needsModelMapping && apiFormat === "openai_responses"
-                  ? t("providerForm.apiHintResponses")
-                  : needsModelMapping && apiFormat === "openai_chat"
-                    ? t("providerForm.apiHintOAI")
-                    : needsModelMapping && apiFormat === "gemini_native"
-                      ? t("providerForm.apiHintGeminiNative")
-                      : t("providerForm.apiHint")
-              }
-              error={errorFor("baseUrl")}
-              showManageButton={false}
-            />
+            {!hideUrlFields && (
+              <EndpointField
+                id="baseUrl"
+                label={t("providerForm.apiEndpoint")}
+                value={baseUrl}
+                onChange={(v) => setBaseUrl(v)}
+                placeholder={t("providerForm.apiEndpointPlaceholder")}
+                hint={
+                  needsModelMapping && apiFormat === "openai_responses"
+                    ? t("providerForm.apiHintResponses")
+                    : needsModelMapping && apiFormat === "openai_chat"
+                      ? t("providerForm.apiHintOAI")
+                      : needsModelMapping && apiFormat === "gemini_native"
+                        ? t("providerForm.apiHintGeminiNative")
+                        : t("providerForm.apiHint")
+                }
+                error={errorFor("baseUrl")}
+                showManageButton={false}
+              />
+            )}
 
             {/* 完整 URL 跟着地址框：只对路由模式下的自定义供应商开放
                 （托管账号地址由后端固定；直连模式无法表达完整 URL）。 */}
-            {!usesManagedOAuth && needsModelMapping && (
+            {!hideUrlFields && !usesManagedOAuth && needsModelMapping && (
               <FullUrlToggle
                 checked={isFullUrl}
                 onCheckedChange={setIsFullUrl}

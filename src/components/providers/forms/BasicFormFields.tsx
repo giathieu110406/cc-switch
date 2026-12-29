@@ -31,12 +31,15 @@ interface BasicFormFieldsProps {
   beforeNameSlot?: ReactNode;
   /** 名称框下面的红字 */
   nameError?: string;
+  /** 添加预设时隐藏 Website URL 输入框（保留表单值） */
+  hideWebsiteUrl?: boolean;
 }
 
 export function BasicFormFields({
   form,
   beforeNameSlot,
   nameError,
+  hideWebsiteUrl = false,
 }: BasicFormFieldsProps) {
   const { t } = useTranslation();
   const [iconDialogOpen, setIconDialogOpen] = useState(false);
@@ -163,27 +166,29 @@ export function BasicFormFields({
         />
       </div>
 
-      <FormField
-        control={form.control}
-        name="websiteUrl"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>{t("provider.websiteUrl")}</FormLabel>
-            <FormControl>
-              <ImeSafeInput
-                ref={field.ref}
-                name={field.name}
-                value={field.value ?? ""}
-                onValueChange={field.onChange}
-                onBlur={field.onBlur}
-                disabled={field.disabled}
-                placeholder={t("providerForm.websiteUrlPlaceholder")}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      {!hideWebsiteUrl && (
+        <FormField
+          control={form.control}
+          name="websiteUrl"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t("provider.websiteUrl")}</FormLabel>
+              <FormControl>
+                <ImeSafeInput
+                  ref={field.ref}
+                  name={field.name}
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                  disabled={field.disabled}
+                  placeholder={t("providerForm.websiteUrlPlaceholder")}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
     </>
   );
 }

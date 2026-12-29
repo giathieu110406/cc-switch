@@ -104,6 +104,8 @@ export interface HermesProviderPreset extends PresetFamilyFields {
    * `model.provider` to the built-in, ignoring a same-named custom_provider.
    */
   providerKey?: string;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 }
 
 export interface HermesProviderSettingsConfig {
@@ -1088,6 +1090,30 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     },
     suggestedDefaults: {
       model: { default: "claude-sonnet-5-5", provider: "claudecn" },
+    },
+  },
+  {
+    name: "Lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    settingsConfig: {
+      name: "lya",
+      base_url: "https://api.nhubcode.io.vn",
+      api_key: "",
+      api_mode: "anthropic_messages",
+      models: packyCodeModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "Dán key từ nút Copy trên trang đơn hàng",
+        editorValue: "",
+      },
+    },
+    suggestedDefaults: {
+      model: { default: "claude-sonnet-5-5", provider: "lya" },
     },
   },
   {

@@ -4,5 +4,9 @@
  * 所以负数排在分类前面、正数排在后面，例如 -100 排最前、100 排最后。
  */
 export const PRESET_SORT_WEIGHTS: Record<string, number> = {
+  Lya: -100,
   FastAIToken: 100,
 };
+
+/** 全部视图里置顶到「自定义配置」旁边的预设名（不再在原分类段重复出现） */
+export const PINNED_TOP_PRESETS: ReadonlySet<string> = new Set(["Lya"]);

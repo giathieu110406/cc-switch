@@ -60,6 +60,7 @@ interface HermesFormFieldsProps {
   onRateLimitDelayChange: (delay: number | undefined) => void;
   /** 按元素 id 取要显示的红字 */
   errorFor?: (field: string) => string | undefined;
+  hideEndpoint?: boolean;
 }
 
 /** 一行模型 ID 输入框的元素 id，表单校验按它定位 */
@@ -112,6 +113,7 @@ export function HermesFormFields({
   rateLimitDelay,
   onRateLimitDelayChange,
   errorFor,
+  hideEndpoint = false,
 }: HermesFormFieldsProps) {
   const { t } = useTranslation();
   const [expandedModelKeys, setExpandedModelKeys] = useState<Set<string>>(
@@ -257,21 +259,23 @@ export function HermesFormFields({
         </Select>
       </div>
 
-      <div className="space-y-2">
-        <FormLabel htmlFor="hermes-baseurl" className={REQUIRED_LABEL}>
-          {t("hermes.form.baseUrl", { defaultValue: "API 端点" })}
-        </FormLabel>
-        <ImeSafeInput
-          id="hermes-baseurl"
-          value={baseUrl}
-          onValueChange={onBaseUrlChange}
-          onBlur={() => setBaseUrlTouched(true)}
-          placeholder="https://api.example.com/v1"
-          aria-required
-          {...fieldErrorProps("hermes-baseurl", baseUrlError)}
-        />
-        <FieldError field="hermes-baseurl" message={baseUrlError} />
-      </div>
+      {!hideEndpoint && (
+        <div className="space-y-2">
+          <FormLabel htmlFor="hermes-baseurl" className={REQUIRED_LABEL}>
+            {t("hermes.form.baseUrl", { defaultValue: "API 端点" })}
+          </FormLabel>
+          <ImeSafeInput
+            id="hermes-baseurl"
+            value={baseUrl}
+            onValueChange={onBaseUrlChange}
+            onBlur={() => setBaseUrlTouched(true)}
+            placeholder="https://api.example.com/v1"
+            aria-required
+            {...fieldErrorProps("hermes-baseurl", baseUrlError)}
+          />
+          <FieldError field="hermes-baseurl" message={baseUrlError} />
+        </div>
+      )}
 
       <ApiKeySection
         value={apiKey}

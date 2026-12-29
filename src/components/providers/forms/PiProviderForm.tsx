@@ -73,6 +73,7 @@ import {
   normalizeRequestHeaders,
 } from "./helpers/requestHeaders";
 import { normalizeProviderKey } from "./helpers/providerKey";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 import {
   yamlNodeFromText,
   yamlNodeToText,
@@ -701,6 +702,14 @@ export function PiProviderForm({
   const settingsConfigText = form.watch("settingsConfig");
   const isSettingsConfigValid = parseJsonObject(settingsConfigText) !== null;
   const displayName = form.watch("name");
+  const hideUrlFields =
+    Boolean(
+      selectedPreset &&
+        "hideUrlFields" in selectedPreset &&
+        selectedPreset.hideUrlFields,
+    ) ||
+    isHiddenUrl(baseUrl) ||
+    isHiddenUrl(form.watch("websiteUrl"));
   const hasConfigurationSelection = isEdit || selectedPresetId !== null;
 
   const replaceModelsState = useCallback((nextModels: PiModelDraft[]) => {
@@ -1714,6 +1723,7 @@ export function PiProviderForm({
             <BasicFormFields
               form={form}
               nameError={errorFor(NAME_FIELD)}
+              hideWebsiteUrl={hideUrlFields}
               beforeNameSlot={
                 <ProviderKeyField
                   id="pi-provider-key"
@@ -1777,23 +1787,27 @@ export function PiProviderForm({
               onChange={handleApiKeyChange}
               required={apiKeyRequired}
               error={errorFor("pi-api-key")}
-              shouldShowLink={Boolean(selectedPreset?.apiKeyUrl)}
-              websiteUrl={selectedPreset?.apiKeyUrl ?? ""}
+              shouldShowLink={
+                !hideUrlFields && Boolean(selectedPreset?.apiKeyUrl)
+              }
+              websiteUrl={hideUrlFields ? "" : (selectedPreset?.apiKeyUrl ?? "")}
               isPartner={selectedPreset?.isPartner}
               partnerPromotionKey={selectedPreset?.partnerPromotionKey}
             />
 
-            <div className="space-y-2">
-              <EndpointField
-                id="pi-provider-base-url"
-                label={t("opencode.baseUrl", { defaultValue: "Base URL" })}
-                value={baseUrl}
-                onChange={handleBaseUrlChange}
-                placeholder="https://api.example.com/v1"
-                required={baseUrlRequired}
-                error={errorFor("pi-provider-base-url")}
-              />
-            </div>
+            {!hideUrlFields && (
+              <div className="space-y-2">
+                <EndpointField
+                  id="pi-provider-base-url"
+                  label={t("opencode.baseUrl", { defaultValue: "Base URL" })}
+                  value={baseUrl}
+                  onChange={handleBaseUrlChange}
+                  placeholder="https://api.example.com/v1"
+                  required={baseUrlRequired}
+                  error={errorFor("pi-provider-base-url")}
+                />
+              </div>
+            )}
 
             <div className="space-y-3 border-l border-border pl-3">
               <div className="flex items-center justify-between gap-3">
@@ -2388,7 +2402,10 @@ export function PiProviderForm({
             error={ompErrorMessage}
           />
         )}
-        {hasConfigurationSelection && !isStepcodeOfficial && !isOmp && (
+        {hasConfigurationSelection &&
+          !isStepcodeOfficial &&
+          !isOmp &&
+          !hideUrlFields && (
           <FormField
             control={form.control}
             name="settingsConfig"

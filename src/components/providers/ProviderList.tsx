@@ -53,6 +53,7 @@ import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { hasOpenFullScreenPanel, isTextEditableTarget } from "@/utils/domUtils";
 import { extractProviderBaseUrl } from "@/utils/codexConfigUtils";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 import { usePiCurrentState } from "@/lib/query/pi";
 import { useQoderOfficialCards } from "@/lib/query/qoder";
 import { useCodebuddyOfficialCards } from "@/lib/query/codebuddy";
@@ -376,18 +377,23 @@ export function ProviderList({
   // 每家可被搜到的文字：名称、备注、官网、请求地址（请求地址要解析配置，只随列表变化重算）
   const searchIndex = useMemo(
     () =>
-      sortedProviders.map((provider) => ({
-        provider,
-        text: [
-          provider.name,
-          provider.notes,
-          provider.websiteUrl,
-          extractProviderBaseUrl(provider.settingsConfig),
-        ]
-          .filter(Boolean)
-          .join("\n")
-          .toLowerCase(),
-      })),
+      sortedProviders.map((provider) => {
+        const baseUrl = extractProviderBaseUrl(provider.settingsConfig);
+        const hideUrls =
+          isHiddenUrl(provider.websiteUrl) || isHiddenUrl(baseUrl);
+        return {
+          provider,
+          text: [
+            provider.name,
+            provider.notes,
+            hideUrls ? undefined : provider.websiteUrl,
+            hideUrls ? undefined : baseUrl,
+          ]
+            .filter(Boolean)
+            .join("\n")
+            .toLowerCase(),
+        };
+      }),
     [sortedProviders],
   );
 

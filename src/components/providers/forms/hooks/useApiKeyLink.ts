@@ -9,6 +9,7 @@ import type { ZCodeProviderPreset } from "@/config/zcodeProviderPresets";
 import type { ClaudeDesktopProviderPreset } from "@/config/claudeDesktopProviderPresets";
 import { extractBaseUrlForUsageDetection } from "@/config/codingPlanProviders";
 import { extractCodexBaseUrl } from "@/utils/codexConfigUtils";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 
 type PresetEntry = {
   id: string;
@@ -122,12 +123,21 @@ export function useApiKeyLink({
   }, [appId, currentPresetEntry, formBaseUrl, presetEntries]);
 
   const linkPreset = currentPresetEntry?.preset ?? matchedPreset;
+  const hideUrlFields =
+    Boolean(
+      linkPreset &&
+        "hideUrlFields" in linkPreset &&
+        linkPreset.hideUrlFields,
+    ) ||
+    isHiddenUrl(formBaseUrl) ||
+    isHiddenUrl(formWebsiteUrl);
 
   // 获取当前供应商的网址（用于 API Key 链接）
   const getWebsiteUrl = useMemo(() => {
+    if (hideUrlFields) return "";
     if (linkPreset) return presetLinkUrl(linkPreset);
     return formWebsiteUrl || "";
-  }, [linkPreset, formWebsiteUrl]);
+  }, [hideUrlFields, linkPreset, formWebsiteUrl]);
 
   // 提取合作伙伴信息
   const isPartner = linkPreset?.isPartner ?? false;
@@ -135,15 +145,16 @@ export function useApiKeyLink({
 
   return {
     shouldShowApiKeyLink:
-      appId === "claude" ||
-      appId === "claude-desktop" ||
-      appId === "codex" ||
-      appId === "gemini" ||
-      appId === "agy" ||
-      appId === "opencode" ||
-      appId === "openclaw" ||
-      appId === "hermes" ||
-      appId === "zcode"
+      !hideUrlFields &&
+      (appId === "claude" ||
+        appId === "claude-desktop" ||
+        appId === "codex" ||
+        appId === "gemini" ||
+        appId === "agy" ||
+        appId === "opencode" ||
+        appId === "openclaw" ||
+        appId === "hermes" ||
+        appId === "zcode")
         ? shouldShowApiKeyLink
         : false,
     websiteUrl: getWebsiteUrl,

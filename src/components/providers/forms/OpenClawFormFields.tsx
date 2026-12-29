@@ -66,6 +66,7 @@ interface OpenClawFormFieldsProps {
 
   /** 按元素 id 取要显示的红字 */
   errorFor?: (field: string) => string | undefined;
+  hideEndpoint?: boolean;
 }
 
 /** 一行模型 ID 输入框的元素 id，表单校验按它定位 */
@@ -89,6 +90,7 @@ export function OpenClawFormFields({
   userAgent,
   onUserAgentChange,
   errorFor,
+  hideEndpoint = false,
 }: OpenClawFormFieldsProps) {
   const { t } = useTranslation();
   const [expandedModels, setExpandedModels] = useState<Set<string>>(new Set());
@@ -276,18 +278,20 @@ export function OpenClawFormFields({
       </div>
 
       {/* Base URL */}
-      <div className="space-y-2">
-        <FormLabel htmlFor="openclaw-baseurl" className={REQUIRED_LABEL}>
-          {t("openclaw.baseUrl", { defaultValue: "API 端点" })}
-        </FormLabel>
-        <ImeSafeInput
-          id="openclaw-baseurl"
-          value={baseUrl}
-          onValueChange={onBaseUrlChange}
-          placeholder="https://api.example.com/v1"
-          aria-required
-        />
-      </div>
+      {!hideEndpoint && (
+        <div className="space-y-2">
+          <FormLabel htmlFor="openclaw-baseurl" className={REQUIRED_LABEL}>
+            {t("openclaw.baseUrl", { defaultValue: "API 端点" })}
+          </FormLabel>
+          <ImeSafeInput
+            id="openclaw-baseurl"
+            value={baseUrl}
+            onValueChange={onBaseUrlChange}
+            placeholder="https://api.example.com/v1"
+            aria-required
+          />
+        </div>
+      )}
 
       {/* API Key */}
       <ApiKeySection

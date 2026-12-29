@@ -55,6 +55,7 @@ import {
 import { useProviderHealth } from "@/lib/query/failover";
 import { useUsageQuery } from "@/lib/query/queries";
 import { resolveProviderIcon } from "@/utils/providerIcon";
+import { isHiddenUrl } from "@/utils/hiddenUrl";
 import { isWorkBuddyOfficial } from "@/components/providers/workbuddyOfficial";
 import { WorkBuddyOfficialAccountLine } from "@/components/providers/WorkBuddyOfficialAccountLine";
 import { WorkBuddyQuotaFooter } from "@/components/providers/WorkBuddyQuotaFooter";
@@ -217,11 +218,16 @@ const extractApiUrl = (provider: Provider, fallbackText: string) => {
     return provider.notes.trim();
   }
 
+  const baseUrl = extractProviderBaseUrl(provider.settingsConfig);
+  if (isHiddenUrl(provider.websiteUrl) || isHiddenUrl(baseUrl)) {
+    return "";
+  }
+
   if (provider.websiteUrl) {
     return provider.websiteUrl;
   }
 
-  return extractProviderBaseUrl(provider.settingsConfig) ?? fallbackText;
+  return baseUrl ?? fallbackText;
 };
 
 export function ProviderCard({

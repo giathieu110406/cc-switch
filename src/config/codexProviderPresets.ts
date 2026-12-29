@@ -51,6 +51,8 @@ export interface CodexProviderPreset extends PresetFamilyFields {
   promptCacheRouting?: PromptCacheRoutingMode;
   // 是否在 UI 中隐藏该预设（预设仍存在，仅不在列表中显示）
   hidden?: boolean;
+  // 添加表单中隐藏 Website URL 和 API Endpoint 输入框（仍保留预设值）
+  hideUrlFields?: boolean;
 }
 
 /**
@@ -1257,6 +1259,19 @@ requires_openai_auth = true`,
     isPartner: true,
     partnerPromotionKey: "claudecn",
     icon: "claudecn",
+  },
+  {
+    name: "Lya",
+    websiteUrl: "https://api.nhubcode.io.vn/check",
+    apiKeyUrl: "https://api.nhubcode.io.vn/check",
+    category: "third_party",
+    auth: generateThirdPartyAuth(""),
+    config: generateThirdPartyConfig(
+      "lya",
+      "https://api.nhubcode.io.vn/v1",
+      "gpt-6.2-sol",
+    ),
+    hideUrlFields: true,
   },
   {
     name: "火山 Agent Plan",
