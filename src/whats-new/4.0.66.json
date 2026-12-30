@@ -1,0 +1,12 @@
+{
+  "version": "4.0.66",
+  "items": [
+    {
+      "type": "new",
+      "zh": "新增 Meo 预设供应商",
+      "zh-TW": "新增 Meo 預設供應商",
+      "en": "Added Meo provider preset",
+      "ja": "Meo プロバイダープリセットを追加"
+    }
+  ]
+}
