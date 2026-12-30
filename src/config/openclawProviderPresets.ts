@@ -2326,6 +2326,36 @@ export const openclawProviderPresets: OpenClawProviderPreset[] = [
     },
   },
   {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      baseUrl: "https://meoai.top",
+      apiKey: "",
+      api: "anthropic-messages",
+      models: runApiModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "Dán key từ nút Copy trên trang đơn hàng",
+        editorValue: "",
+      },
+    },
+    suggestedDefaults: {
+      model: {
+        primary: "meo/claude-sonnet-5-5",
+      },
+      modelCatalog: {
+        "meo/claude-opus-5-5": { alias: "Opus" },
+        "meo/claude-sonnet-5-5": { alias: "Sonnet" },
+        "meo/claude-haiku-5-5": { alias: "Haiku" },
+      },
+    },
+  },
+  {
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",

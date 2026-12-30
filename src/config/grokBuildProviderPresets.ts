@@ -470,6 +470,15 @@ export const grokBuildProviderPresets: GrokBuildProviderPreset[] = [
     hideUrlFields: true,
   },
   {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    auth: grokAuth(),
+    config: grokPresetConfig("Meo", "https://meoai.top/v1"),
+    category: "third_party",
+    hideUrlFields: true,
+  },
+  {
     name: "A6API",
     websiteUrl: "https://www.a6api.vip",
     apiKeyUrl: "https://a6api.vip/register?aff=AqNr",

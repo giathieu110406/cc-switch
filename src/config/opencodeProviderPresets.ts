@@ -1889,6 +1889,30 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
     },
   },
   {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      npm: "@ai-sdk/anthropic",
+      name: "Meo",
+      options: {
+        baseURL: "https://meoai.top",
+        apiKey: "",
+        setCacheKey: true,
+      },
+      models: runApiModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "Dán key từ nút Copy trên trang đơn hàng",
+        editorValue: "",
+      },
+    },
+  },
+  {
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",

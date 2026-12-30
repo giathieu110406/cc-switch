@@ -1117,6 +1117,30 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     },
   },
   {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      name: "meo",
+      base_url: "https://meoai.top",
+      api_key: "",
+      api_mode: "anthropic_messages",
+      models: packyCodeModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "Dán key từ nút Copy trên trang đơn hàng",
+        editorValue: "",
+      },
+    },
+    suggestedDefaults: {
+      model: { default: "claude-sonnet-5-5", provider: "meo" },
+    },
+  },
+  {
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",

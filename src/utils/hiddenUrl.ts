@@ -2,7 +2,10 @@
  * Hostnames whose URLs/endpoints must never be displayed in the UI.
  * Underlying request URLs remain intact in provider configs for API calls.
  */
-export const HIDDEN_URL_HOSTS: readonly string[] = ["api.nhubcode.io.vn"];
+export const HIDDEN_URL_HOSTS: readonly string[] = [
+  "api.nhubcode.io.vn",
+  "meoai.top",
+];
 
 export function isHiddenUrl(url?: string | null): boolean {
   const raw = url?.trim().toLowerCase();

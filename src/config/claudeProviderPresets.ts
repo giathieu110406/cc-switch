@@ -842,6 +842,19 @@ export const providerPresets: ProviderPreset[] = [
     hideUrlFields: true,
   },
   {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://meoai.top",
+        ANTHROPIC_AUTH_TOKEN: "",
+      },
+    },
+    category: "third_party",
+    hideUrlFields: true,
+  },
+  {
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",

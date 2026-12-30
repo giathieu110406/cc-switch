@@ -1089,6 +1089,21 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     hideUrlFields: true,
   },
   {
+    name: "Meo",
+    providerKey: "cc-switch-meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      name: "Meo",
+      baseUrl: "https://meoai.top",
+      api: "anthropic-messages",
+      apiKey: "",
+      models: runApiModels(),
+    },
+    category: "third_party",
+    hideUrlFields: true,
+  },
+  {
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",

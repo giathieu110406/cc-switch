@@ -853,6 +853,17 @@ export const claudeDesktopProviderPresets: ClaudeDesktopProviderPreset[] = [
     hideUrlFields: true,
   },
   {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    category: "third_party",
+    baseUrl: "https://meoai.top",
+    mode: "direct",
+    apiFormat: "anthropic",
+    modelRoutes: passthroughRoutes(true),
+    hideUrlFields: true,
+  },
+  {
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",
