@@ -8,7 +8,7 @@ mod endpoint;
 mod headers;
 mod managed_auth;
 mod opencode;
-mod request_body;
+pub(crate) mod request_body;
 mod request_compression;
 mod response_check;
 mod send;
@@ -98,6 +98,8 @@ pub struct ForwardResult {
     /// usage 归因不能依赖 ctx.request_model（映射前的客户端别名）：上游响应
     /// 缺失 model 或回显别名时，接管流量会被记成 claude-* 并按其定价计费。
     pub outbound_model: Option<String>,
+    /// 实际发往上游的 reasoning_effort（本地 override / thinking 净化后的真值）。
+    pub outbound_reasoning_effort: Option<String>,
     /// 活跃连接 RAII guard：随响应一起流转到 response_processor / handle_claude_transform，
     /// 最终被 move 进流式 body future（或非流式响应作用域），覆盖整个响应生命周期。
     pub(crate) connection_guard: Option<ActiveConnectionGuard>,
@@ -109,6 +111,8 @@ pub struct ForwardError {
     /// 最后一次尝试发往上游的模型名（映射之后）。错误行记这个，不记客户端别名：
     /// 路由下 Desktop 的 claude-haiku-* 实际发的是映射后的模型，记别名会被当成调错了模型。
     pub outbound_model: Option<String>,
+    /// 最后一次尝试发往上游的 reasoning_effort（本地 override / thinking 净化后的真值）。
+    pub outbound_reasoning_effort: Option<String>,
 }
 
 /// 活跃连接 RAII guard
@@ -212,6 +216,8 @@ pub struct RequestForwarder {
     /// 最近一次 `forward()` 定下的出站模型名，失败时随 [`ForwardError`] 交给日志。
     /// 每次 `forward()` 开头清空，映射失败等没走到出站的尝试留 None（日志回落到请求名）。
     last_outbound_model: std::sync::Mutex<Option<String>>,
+    /// 最近一次 `forward()` 定稿请求体后提取出的 reasoning_effort。
+    last_outbound_reasoning_effort: std::sync::Mutex<Option<String>>,
     /// 隐私过滤配置。在 [`Self::forward`] 里对定稿的上游请求体执行，每次尝试都会执行。
     privacy_filter: PrivacyFilterConfig,
     #[cfg(test)]
@@ -379,6 +385,7 @@ impl RequestForwarder {
             stack_request: false,
             failover_chain: false,
             last_outbound_model: std::sync::Mutex::new(None),
+            last_outbound_reasoning_effort: std::sync::Mutex::new(None),
             privacy_filter: PrivacyFilterConfig::default(),
             #[cfg(test)]
             test_copilot_auth: None,
@@ -507,6 +514,19 @@ impl RequestForwarder {
 
     fn last_outbound_model(&self) -> Option<String> {
         self.last_outbound_model
+            .lock()
+            .ok()
+            .and_then(|slot| slot.clone())
+    }
+
+    fn set_last_outbound_reasoning_effort(&self, effort: Option<String>) {
+        if let Ok(mut slot) = self.last_outbound_reasoning_effort.lock() {
+            *slot = effort;
+        }
+    }
+
+    fn last_outbound_reasoning_effort(&self) -> Option<String> {
+        self.last_outbound_reasoning_effort
             .lock()
             .ok()
             .and_then(|slot| slot.clone())
@@ -660,6 +680,7 @@ impl RequestForwarder {
             claude_api_format,
             codex_upstream_format,
             outbound_model,
+            outbound_reasoning_effort: self.last_outbound_reasoning_effort(),
             connection_guard: None,
         };
         if !self.routing_state_enabled() {
@@ -744,6 +765,7 @@ impl RequestForwarder {
             error,
             provider: Some(provider.clone()),
             outbound_model: self.last_outbound_model(),
+            outbound_reasoning_effort: self.last_outbound_reasoning_effort(),
         }
     }
 
@@ -828,6 +850,7 @@ impl RequestForwarder {
                 error,
                 provider: providers.first().cloned(),
                 outbound_model: None,
+                outbound_reasoning_effort: None,
             });
         }
         // 获取适配器
@@ -838,6 +861,7 @@ impl RequestForwarder {
             )),
             provider: None,
             outbound_model: None,
+            outbound_reasoning_effort: None,
         })?;
         let app_type_str = app_type.as_str();
 
@@ -846,6 +870,7 @@ impl RequestForwarder {
                 error: ProxyError::NoAvailableProvider,
                 provider: None,
                 outbound_model: None,
+                outbound_reasoning_effort: None,
             });
         }
 
@@ -906,6 +931,7 @@ impl RequestForwarder {
                 error,
                 provider: Some(provider.clone()),
                 outbound_model: None,
+                outbound_reasoning_effort: None,
             })?;
             self.prepare_provider_body(&mut provider_body, provider);
 
@@ -957,6 +983,7 @@ impl RequestForwarder {
                         error,
                         provider: Some(provider.clone()),
                         outbound_model: None,
+                        outbound_reasoning_effort: None,
                     };
 
                     // 检测是否需要触发整流器（上游为 Anthropic Messages 的供应商）
@@ -1435,6 +1462,7 @@ impl RequestForwarder {
                 error: ProxyError::NoAvailableProvider,
                 provider: None,
                 outbound_model: None,
+                outbound_reasoning_effort: None,
             });
         }
 
@@ -1452,6 +1480,7 @@ impl RequestForwarder {
             error: last_error.unwrap_or(ProxyError::MaxRetriesExceeded),
             provider: last_provider,
             outbound_model: self.last_outbound_model(),
+            outbound_reasoning_effort: self.last_outbound_reasoning_effort(),
         })
     }
 
@@ -1532,6 +1561,7 @@ impl RequestForwarder {
         } = *attempt;
         *codex_upstream_format_out = None;
         self.set_last_outbound_model(None);
+        self.set_last_outbound_reasoning_effort(None);
 
         // 卡片选了上游流式模式（#10139、#8884）：在任何协议转换之前改 `stream`
         // （Gemini 原生改端点），成功响应在下方还原成客户端要的形态。
@@ -1707,7 +1737,8 @@ impl RequestForwarder {
             && !headers.contains_key("x-opencode-session")
             && native_session_header(headers).is_none()
             && (is_opencode_upstream(base_url_host.as_deref())
-                || is_command_code_upstream(base_url_host.as_deref()))
+                || is_command_code_upstream(base_url_host.as_deref())
+                || is_meoai_upstream(base_url_host.as_deref()))
         {
             conversation_fingerprint(&mapped_body)
         } else {
@@ -2443,6 +2474,18 @@ impl RequestForwarder {
         // 默认使用空白名单，过滤所有 _ 前缀字段
         let mut filtered_body = request_body;
         if !is_copilot {
+            if adapter.name() == "Claude"
+                && matches!(
+                    resolved_claude_api_format.as_deref(),
+                    Some("anthropic") | None
+                )
+                && !needs_transform
+            {
+                privacy_dirty |= super::providers::claude_reasoning::apply_anthropic_override(
+                    &mut filtered_body,
+                    provider,
+                );
+            }
             if let Some(overrides) = provider
                 .meta
                 .as_ref()
@@ -2471,7 +2514,18 @@ impl RequestForwarder {
         {
             outbound_model = Some(m.to_string());
         }
+        let outbound_reasoning_effort = super::usage::reasoning::reasoning_effort(&filtered_body);
         self.set_last_outbound_model(outbound_model.clone());
+        self.set_last_outbound_reasoning_effort(outbound_reasoning_effort.clone());
+        log::debug!(
+            "[{}] Outbound reasoning config: provider={}, model={}, thinking={:?}, output_config={:?}, reasoning_effort={:?}",
+            app_type.as_str(),
+            provider.id,
+            outbound_model.as_deref().unwrap_or("unknown"),
+            filtered_body.get("thinking"),
+            filtered_body.get("output_config"),
+            outbound_reasoning_effort
+        );
         log_prompt_cache_trace(
             app_type,
             provider,
@@ -2635,6 +2689,9 @@ impl RequestForwarder {
         let command_code_session = is_command_code_upstream(upstream_host.as_deref())
             .then(gateway_session)
             .flatten();
+        let meoai_session = is_meoai_upstream(upstream_host.as_deref())
+            .then(gateway_session)
+            .flatten();
 
         let should_send_anthropic_headers = adapter.name() == "Claude"
             && matches!(resolved_claude_api_format.as_deref(), Some("anthropic"));
@@ -2717,6 +2774,7 @@ impl RequestForwarder {
 
         // After the user's own header overrides, so a session id set there wins.
         fill_command_code_session(&mut ordered_headers, command_code_session);
+        fill_meoai_session(&mut ordered_headers, meoai_session);
 
         // 托管 OAuth 的 workspace 由账号绑定决定，覆盖客户端或本地代理配置的旧值。
         if let Some(ref account_id) = codex_oauth_account_id {

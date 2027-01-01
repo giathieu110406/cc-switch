@@ -286,6 +286,62 @@ impl RequestContext {
 
         self
     }
+}
+
+/// When auto-failover is disabled, still enforce capped timeouts so a hung
+/// single upstream (e.g. 502/524 gateway stalls) cannot hold connections open
+/// indefinitely.
+const SINGLE_PROVIDER_MAX_FIRST_BYTE_TIMEOUT_SECS: u64 = 60;
+const SINGLE_PROVIDER_MAX_IDLE_TIMEOUT_SECS: u64 = 120;
+const SINGLE_PROVIDER_MAX_NON_STREAMING_TIMEOUT_SECS: u64 = 120;
+
+impl RequestContext {
+    fn capped_timeout(configured: u32, max_secs: u64) -> u64 {
+        let configured = configured as u64;
+        if configured == 0 {
+            max_secs
+        } else {
+            configured.min(max_secs)
+        }
+    }
+
+    pub fn effective_timeouts(&self) -> (u64, u64, u64) {
+        if self.app_config.auto_failover_enabled {
+            // 故障转移开启：使用配置的值（0 = 禁用超时）
+            (
+                self.app_config.non_streaming_timeout as u64,
+                self.app_config.streaming_first_byte_timeout as u64,
+                self.app_config.streaming_idle_timeout as u64,
+            )
+        } else {
+            // 故障转移关闭：仍启用带上限的安全超时，避免上游 502/524 长时间挂起。
+            let non_streaming = Self::capped_timeout(
+                self.app_config.non_streaming_timeout,
+                SINGLE_PROVIDER_MAX_NON_STREAMING_TIMEOUT_SECS,
+            );
+            let first_byte = Self::capped_timeout(
+                self.app_config.streaming_first_byte_timeout,
+                SINGLE_PROVIDER_MAX_FIRST_BYTE_TIMEOUT_SECS,
+            );
+            let idle = Self::capped_timeout(
+                self.app_config.streaming_idle_timeout,
+                SINGLE_PROVIDER_MAX_IDLE_TIMEOUT_SECS,
+            );
+            log::debug!(
+                "[{}] Failover disabled, applying capped timeouts: non_stream={}s, first_byte={}s, idle={}s",
+                self.tag,
+                non_streaming,
+                first_byte,
+                idle
+            );
+            (non_streaming, first_byte, idle)
+        }
+    }
+
+    #[inline]
+    pub fn effective_non_streaming_timeout(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(self.effective_timeouts().0)
+    }
 
     /// 创建 RequestForwarder
     ///
@@ -293,24 +349,9 @@ impl RequestContext {
     ///
     /// 配置生效规则：
     /// - 故障转移开启：超时配置正常生效（0 表示禁用超时）
-    /// - 故障转移关闭：超时配置不生效（全部传入 0）
+    /// - 故障转移关闭：应用带上限的安全超时（first_byte <= 60s, idle <= 120s, non_stream <= 120s）
     pub fn create_forwarder(&self, state: &ProxyState) -> RequestForwarder {
-        let (non_streaming_timeout, first_byte_timeout, idle_timeout) =
-            if self.app_config.auto_failover_enabled {
-                // 故障转移开启：使用配置的值（0 = 禁用超时）
-                (
-                    self.app_config.non_streaming_timeout as u64,
-                    self.app_config.streaming_first_byte_timeout as u64,
-                    self.app_config.streaming_idle_timeout as u64,
-                )
-            } else {
-                // 故障转移关闭：不启用超时配置
-                log::debug!(
-                    "[{}] Failover disabled, timeout configs are bypassed",
-                    self.tag
-                );
-                (0, 0, 0)
-            };
+        let (non_streaming_timeout, first_byte_timeout, idle_timeout) = self.effective_timeouts();
 
         // 故障转移关闭时强制 max_retries=0（仅尝试 1 个 provider），与「不超时 + 不切换」语义一致。
         let max_retries = if self.app_config.auto_failover_enabled {
@@ -362,21 +403,13 @@ impl RequestContext {
     ///
     /// 配置生效规则：
     /// - 故障转移开启：返回配置的值（0 表示禁用超时检查）
-    /// - 故障转移关闭：返回 0（禁用超时检查）
+    /// - 故障转移关闭：返回带上限的安全超时（first_byte <= 60s, idle <= 120s）
     #[inline]
     pub fn streaming_timeout_config(&self) -> StreamingTimeoutConfig {
-        if self.app_config.auto_failover_enabled {
-            // 故障转移开启：使用配置的值（0 = 禁用超时）
-            StreamingTimeoutConfig {
-                first_byte_timeout: self.app_config.streaming_first_byte_timeout as u64,
-                idle_timeout: self.app_config.streaming_idle_timeout as u64,
-            }
-        } else {
-            // 故障转移关闭：禁用流式超时检查
-            StreamingTimeoutConfig {
-                first_byte_timeout: 0,
-                idle_timeout: 0,
-            }
+        let (_, first_byte_timeout, idle_timeout) = self.effective_timeouts();
+        StreamingTimeoutConfig {
+            first_byte_timeout,
+            idle_timeout,
         }
     }
 }
@@ -461,5 +494,14 @@ mod tests {
     fn extract_model_trailing_models_segment() {
         // `/v1beta/models` (list endpoint) has no following segment → None.
         assert_eq!(extract_gemini_model_from_path("/v1beta/models"), None);
+    }
+
+    #[test]
+    fn capped_timeout_enforces_safe_ceiling_when_failover_disabled() {
+        use super::RequestContext;
+        assert_eq!(RequestContext::capped_timeout(0, 60), 60);
+        assert_eq!(RequestContext::capped_timeout(0, 120), 120);
+        assert_eq!(RequestContext::capped_timeout(600, 120), 120);
+        assert_eq!(RequestContext::capped_timeout(30, 120), 30);
     }
 }

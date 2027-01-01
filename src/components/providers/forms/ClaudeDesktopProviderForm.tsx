@@ -599,7 +599,23 @@ export function ClaudeDesktopProviderForm({
     setApiKey("");
     setApiKeyField(preset.apiKeyField ?? "ANTHROPIC_AUTH_TOKEN");
     setApiFormat(preset.apiFormat ?? "anthropic");
-    setReasoningEffort("auto");
+    setReasoningEffort(
+      toClaudeReasoningEffortChoice(preset.claudeReasoningEffort),
+    );
+    setUpstreamStreamMode(
+      toUpstreamStreamModeChoice(preset.upstreamStreamMode),
+    );
+    const presetHeaders = formatRequestOverrideObject(
+      preset.localProxyRequestOverrides?.headers,
+    );
+    const presetBody = formatRequestOverrideObject(
+      preset.localProxyRequestOverrides?.body,
+    );
+    setHeadersOverride(presetHeaders);
+    setBodyOverride(presetBody);
+    if (presetHeaders || presetBody || Boolean(preset.upstreamStreamMode)) {
+      setAdvancedExpanded(true);
+    }
     // 预设不携带完整 URL 标记：切预设时复位，避免上一个供应商的开关状态残留。
     setIsFullUrl(false);
 
@@ -655,6 +671,7 @@ export function ClaudeDesktopProviderForm({
       setApiKeyField("ANTHROPIC_AUTH_TOKEN");
       setApiFormat("anthropic");
       setReasoningEffort("auto");
+      setUpstreamStreamMode("auto");
       setIsFullUrl(false);
       didSeedDefaultProxyRoutes.current = false;
       setMode("direct");
@@ -1096,8 +1113,6 @@ export function ClaudeDesktopProviderForm({
     }
     if (
       effectiveMode === "proxy" &&
-      (meta.apiFormat === "openai_chat" ||
-        meta.apiFormat === "openai_responses") &&
       !isOAuthProviderType(activeProviderType) &&
       !usesAutomaticCopilotFormat &&
       reasoningEffort !== "auto"

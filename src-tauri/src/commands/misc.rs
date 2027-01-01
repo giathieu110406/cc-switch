@@ -115,8 +115,9 @@ pub async fn open_portable_update_download(
     handle: AppHandle,
     version: String,
 ) -> Result<bool, String> {
-    let url = portable_zip_url(&version, cfg!(target_arch = "aarch64"))
-        .unwrap_or_else(|| "https://github.com/giathieu110406/cc-switch/releases/latest".to_string());
+    let url = portable_zip_url(&version, cfg!(target_arch = "aarch64")).unwrap_or_else(|| {
+        "https://github.com/giathieu110406/cc-switch/releases/latest".to_string()
+    });
     crate::host_open::open_url(&handle, &url).map_err(|e| format!("打开更新页面失败: {e}"))?;
 
     Ok(true)

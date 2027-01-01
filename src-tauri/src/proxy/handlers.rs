@@ -435,6 +435,9 @@ async fn handle_messages_for_app(
                 ctx.provider = provider;
             }
             ctx.outbound_model = err.outbound_model.take();
+            if let Some(effort) = err.outbound_reasoning_effort.take() {
+                ctx.reasoning_effort = Some(effort);
+            }
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return Err(system_position_error::mark_system_position_error(
                 err.error,
@@ -445,6 +448,9 @@ async fn handle_messages_for_app(
 
     let connection_guard = result.connection_guard.take();
     ctx.outbound_model = result.outbound_model.take();
+    if let Some(effort) = result.outbound_reasoning_effort.take() {
+        ctx.reasoning_effort = Some(effort);
+    }
     ctx.provider = result.provider;
     let resolved_api_format = result.claude_api_format.is_some();
     let api_format = result
@@ -868,12 +874,7 @@ async fn handle_claude_transform(
     }
 
     // 非流式响应转换 (OpenAI/Responses → Anthropic)
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            std::time::Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            std::time::Duration::ZERO
-        };
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let enforce_codex_web_search_limit_while_aggregating =
         aggregate_responses_sse && hosted_web_search_max_uses.is_some();
     let (mut response_headers, direct_anthropic_response, upstream_response) =
@@ -1195,6 +1196,9 @@ pub async fn handle_chat_completions(
                 ctx.provider = provider;
             }
             ctx.outbound_model = err.outbound_model.take();
+            if let Some(effort) = err.outbound_reasoning_effort.take() {
+                ctx.reasoning_effort = Some(effort);
+            }
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, is_stream);
         }
@@ -1202,6 +1206,9 @@ pub async fn handle_chat_completions(
 
     let connection_guard = result.connection_guard.take();
     ctx.outbound_model = result.outbound_model.take();
+    if let Some(effort) = result.outbound_reasoning_effort.take() {
+        ctx.reasoning_effort = Some(effort);
+    }
     ctx.provider = result.provider;
     let response = result.response;
 
@@ -1383,6 +1390,9 @@ async fn handle_responses_for_app(
                         ctx.provider = provider;
                     }
                     ctx.outbound_model = err.outbound_model.take();
+                    if let Some(effort) = err.outbound_reasoning_effort.take() {
+                        ctx.reasoning_effort = Some(effort);
+                    }
                     log_forward_error(&state, &ctx, is_stream, &err.error).await;
                     let rerouted = match preturn_switch {
                         Some(replay) if codex_preturn_reroute::worth_rerouting(&err.error) => {
@@ -1424,6 +1434,9 @@ async fn handle_responses_for_app(
     let connection_guard = result.connection_guard.take();
     let codex_upstream_format = result.codex_upstream_format;
     ctx.outbound_model = result.outbound_model.take();
+    if let Some(effort) = result.outbound_reasoning_effort.take() {
+        ctx.reasoning_effort = Some(effort);
+    }
     ctx.provider = result.provider;
     let response = result.response;
 
@@ -1660,6 +1673,9 @@ async fn reroute_preturn_switch_compaction(
                 ctx.provider = provider;
             }
             ctx.outbound_model = err.outbound_model.take();
+            if let Some(effort) = err.outbound_reasoning_effort.take() {
+                ctx.reasoning_effort = Some(effort);
+            }
             log::warn!(
                 "[{}] 回合前压缩改发给 {} 也失败: {}",
                 ctx.tag,
@@ -1852,6 +1868,9 @@ async fn handle_codex_standalone_passthrough(
                 ctx.provider = provider;
             }
             ctx.outbound_model = err.outbound_model.take();
+            if let Some(effort) = err.outbound_reasoning_effort.take() {
+                ctx.reasoning_effort = Some(effort);
+            }
             log_forward_error(&state, &ctx, false, &err.error).await;
             return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, false);
         }
@@ -1859,6 +1878,9 @@ async fn handle_codex_standalone_passthrough(
 
     let connection_guard = result.connection_guard.take();
     ctx.outbound_model = result.outbound_model.take();
+    if let Some(effort) = result.outbound_reasoning_effort.take() {
+        ctx.reasoning_effort = Some(effort);
+    }
     ctx.provider = result.provider;
 
     process_response(
@@ -2033,12 +2055,7 @@ async fn handle_codex_xai_native_responses_rewrite(
     // Non-streaming: restore the flattened function-call names in the full body,
     // then account usage from the (restore-neutral) Responses payload.
     let _connection_guard = connection_guard;
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            std::time::Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            std::time::Duration::ZERO
-        };
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let (mut response_headers, status, body_bytes) =
         read_decoded_body(response, ctx.tag, body_timeout).await?;
     if crate::proxy::response_processor::terminal_json_response_succeeded(&body_bytes) {
@@ -2276,12 +2293,7 @@ async fn handle_codex_chat_to_responses_transform(
     }
 
     let _connection_guard = connection_guard;
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            std::time::Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            std::time::Duration::ZERO
-        };
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let (mut response_headers, status, body_bytes) =
         read_decoded_body(response, ctx.tag, body_timeout).await?;
     let body_str = String::from_utf8_lossy(&body_bytes);
@@ -2464,12 +2476,7 @@ async fn handle_codex_anthropic_to_responses_transform(
         );
     }
 
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            std::time::Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            std::time::Duration::ZERO
-        };
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let (mut response_headers, status, body_bytes) =
         read_decoded_body(response, ctx.tag, body_timeout).await?;
     let body_str = String::from_utf8_lossy(&body_bytes);
@@ -2655,12 +2662,7 @@ async fn handle_codex_gemini_to_responses_transform(
         );
     }
 
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            std::time::Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            std::time::Duration::ZERO
-        };
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let (mut response_headers, status, body_bytes) =
         read_decoded_body(response, ctx.tag, body_timeout).await?;
     let body_str = String::from_utf8_lossy(&body_bytes);
@@ -2969,12 +2971,7 @@ async fn handle_codex_chat_error_response(
     status: axum::http::StatusCode,
     is_stream: bool,
 ) -> Result<axum::response::Response, ProxyError> {
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            std::time::Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            std::time::Duration::ZERO
-        };
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let (mut response_headers, _status, body_bytes) =
         read_decoded_body(response, ctx.tag, body_timeout).await?;
 
@@ -3345,6 +3342,9 @@ pub async fn handle_gemini(
                 ctx.provider = provider;
             }
             ctx.outbound_model = err.outbound_model.take();
+            if let Some(effort) = err.outbound_reasoning_effort.take() {
+                ctx.reasoning_effort = Some(effort);
+            }
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return Err(err.error);
         }
@@ -3352,6 +3352,9 @@ pub async fn handle_gemini(
 
     let connection_guard = result.connection_guard.take();
     ctx.outbound_model = result.outbound_model.take();
+    if let Some(effort) = result.outbound_reasoning_effort.take() {
+        ctx.reasoning_effort = Some(effort);
+    }
     ctx.provider = result.provider;
     let response = result.response;
 

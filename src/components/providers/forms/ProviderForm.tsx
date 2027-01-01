@@ -2361,7 +2361,8 @@ function ProviderFormFull({
       claudeReasoningEffort:
         appId === "claude" &&
         category !== "official" &&
-        (localApiFormat === "openai_chat" ||
+        (localApiFormat === "anthropic" ||
+          localApiFormat === "openai_chat" ||
           localApiFormat === "openai_responses") &&
         claudeReasoningEffort !== "auto"
           ? claudeReasoningEffort
@@ -2608,6 +2609,10 @@ function ProviderFormFull({
     setClaudeStackRows(null);
     if (value === "custom") {
       setActivePreset(null);
+      setClaudeReasoningEffort("auto");
+      setUpstreamStreamMode("auto");
+      setLocalProxyHeadersOverride("");
+      setLocalProxyBodyOverride("");
       form.reset(defaultValues);
 
       if (appId === "codex") {
@@ -2697,6 +2702,9 @@ function ProviderFormFull({
 
       resetGeminiConfig(env, config);
       setAgyGateway(agyGatewayFromSettings(agyPresetSettings(preset)));
+      setUpstreamStreamMode(
+        toUpstreamStreamModeChoice(preset.upstreamStreamMode),
+      );
 
       form.reset({
         name: preset.nameKey ? t(preset.nameKey) : preset.name,
@@ -2820,7 +2828,18 @@ function ProviderFormFull({
     } else {
       setLocalApiFormat("anthropic");
     }
-    setClaudeReasoningEffort("auto");
+    setClaudeReasoningEffort(
+      toClaudeReasoningEffortChoice(preset.claudeReasoningEffort),
+    );
+    setUpstreamStreamMode(
+      toUpstreamStreamModeChoice(preset.upstreamStreamMode),
+    );
+    setLocalProxyHeadersOverride(
+      formatRequestOverrideObject(preset.localProxyRequestOverrides?.headers),
+    );
+    setLocalProxyBodyOverride(
+      formatRequestOverrideObject(preset.localProxyRequestOverrides?.body),
+    );
 
     setLocalApiKeyField(preset.apiKeyField ?? "ANTHROPIC_AUTH_TOKEN");
     setLocalIsFullUrl(false);
@@ -3339,7 +3358,9 @@ function ProviderFormFull({
                   authValue={codexAuth}
                   configValue={codexConfig}
                   showRemoteCompaction={category !== "official"}
-                  isOfficial={category === "official" || isCodexOfficialProvider}
+                  isOfficial={
+                    category === "official" || isCodexOfficialProvider
+                  }
                   isProxyTakeover={isProxyTakeover}
                   onAuthChange={setCodexAuth}
                   onConfigChange={handleCodexConfigChange}

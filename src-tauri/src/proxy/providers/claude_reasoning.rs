@@ -166,6 +166,26 @@ fn conservative(effort: &'static str) -> &'static str {
     }
 }
 
+/// 原生 Anthropic Messages 透传路径下，当供应商设置了 `meta.claudeReasoningEffort = "off"`
+/// 时强制关闭 `thinking` 并清理残留的 `budget_tokens` 与 `output_config.effort`。
+pub(crate) fn apply_anthropic_override(body: &mut Value, provider: &Provider) -> bool {
+    if override_mode(provider) != Some("off") {
+        return false;
+    }
+    let already_disabled =
+        body.pointer("/thinking/type").and_then(Value::as_str) == Some("disabled");
+    let Some(obj) = body.as_object_mut() else {
+        return false;
+    };
+    let mut changed = false;
+    if !already_disabled {
+        obj.insert("thinking".to_string(), json!({ "type": "disabled" }));
+        changed = true;
+    }
+    changed |= crate::proxy::forwarder::request_body::sanitize_disabled_thinking_body(body);
+    changed
+}
+
 /// 把 [`plan`] 的结果写进转换后的请求体：Chat 写顶层 `reasoning_effort`，
 /// Responses 写 `reasoning.effort`。
 pub(crate) fn apply(result: &mut Value, api_format: &str, plan: EffortPlan) {
@@ -226,6 +246,33 @@ mod tests {
             icon_color: None,
             in_failover_queue: false,
         }
+    }
+
+    #[test]
+    fn apply_anthropic_override_disables_thinking_and_strips_stale_fields() {
+        let mut body = json!({
+            "model": "deepseek-ai/deepseek-v4.1-flash-1214",
+            "thinking": { "type": "enabled", "budget_tokens": 8192 },
+            "output_config": { "effort": "medium" },
+            "messages": []
+        });
+        let p = provider("Meo", with_override("off"));
+        assert!(apply_anthropic_override(&mut body, &p));
+        assert_eq!(body["thinking"], json!({ "type": "disabled" }));
+        assert!(body.pointer("/thinking/budget_tokens").is_none());
+        assert!(body.get("output_config").is_none());
+        assert_eq!(
+            crate::proxy::usage::reasoning::reasoning_effort(&body).as_deref(),
+            Some("none")
+        );
+
+        let mut untouched = json!({
+            "thinking": { "type": "enabled", "budget_tokens": 4096 },
+            "output_config": { "effort": "medium" }
+        });
+        let passthrough = provider("Meo", with_override("passthrough"));
+        assert!(!apply_anthropic_override(&mut untouched, &passthrough));
+        assert_eq!(untouched["thinking"]["budget_tokens"], 4096);
     }
 
     #[test]

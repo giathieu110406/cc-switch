@@ -1,7 +1,12 @@
 /**
  * 预设供应商配置模板
  */
-import { ProviderCategory } from "../types";
+import {
+  ProviderCategory,
+  type ClaudeReasoningEffortMode,
+  type LocalProxyRequestOverrides,
+  type UpstreamStreamMode,
+} from "../types";
 import type { PresetFamilyFields } from "./presetFamilies";
 
 export interface TemplateValueConfig {
@@ -57,6 +62,9 @@ export interface ProviderPreset extends PresetFamilyFields {
     | "openai_chat"
     | "openai_responses"
     | "gemini_native";
+  claudeReasoningEffort?: ClaudeReasoningEffortMode;
+  upstreamStreamMode?: UpstreamStreamMode;
+  localProxyRequestOverrides?: LocalProxyRequestOverrides;
 
   // 供应商类型标识（用于特殊供应商检测）
   // - "github_copilot": GitHub Copilot 供应商（需要 OAuth 认证）
@@ -845,10 +853,51 @@ export const providerPresets: ProviderPreset[] = [
     name: "Meo",
     websiteUrl: "https://meoai.top/dashboard/api/keys",
     apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    apiFormat: "anthropic",
+    upstreamStreamMode: "stream",
+    claudeReasoningEffort: "off",
+    localProxyRequestOverrides: {
+      body: {
+        thinking: { type: "disabled" },
+        reasoning_effort: "none",
+      },
+    },
     settingsConfig: {
       env: {
         ANTHROPIC_BASE_URL: "https://meoai.top",
         ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_MODEL: "deepseek-ai/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-ai/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-ai/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "zai-org/glm-5.3-flash",
+        ANTHROPIC_SMALL_FAST_MODEL: "zai-org/glm-5.3-flash",
+      },
+    },
+    category: "third_party",
+    hideUrlFields: true,
+  },
+  {
+    name: "Meo (Ultra-Fast · GLM-5.3 Flash)",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    apiFormat: "anthropic",
+    upstreamStreamMode: "stream",
+    claudeReasoningEffort: "off",
+    localProxyRequestOverrides: {
+      body: {
+        thinking: { type: "disabled" },
+        reasoning_effort: "none",
+      },
+    },
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://meoai.top",
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_MODEL: "zai-org/glm-5.3-flash",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "zai-org/glm-5.3-flash",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-ai/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "zai-org/glm-5.3-flash",
+        ANTHROPIC_SMALL_FAST_MODEL: "zai-org/glm-5.3-flash",
       },
     },
     category: "third_party",

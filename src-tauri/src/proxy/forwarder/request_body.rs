@@ -210,6 +210,36 @@ pub(super) fn codex_anthropic_cache_config(config: &OptimizerConfig) -> Optimize
     }
 }
 
+/// 当 `thinking.type == "disabled"` 时，清理会导致上游仍开启思考或报错的残留字段：
+/// `thinking.budget_tokens` 以及 `output_config.effort`（若 `output_config` 变空则一并删除）。
+pub(crate) fn sanitize_disabled_thinking_body(body: &mut Value) -> bool {
+    if body.pointer("/thinking/type").and_then(Value::as_str) != Some("disabled") {
+        return false;
+    }
+
+    let mut changed = false;
+    if let Some(thinking) = body.get_mut("thinking").and_then(Value::as_object_mut) {
+        if thinking.remove("budget_tokens").is_some() {
+            changed = true;
+        }
+    }
+    let remove_output_config =
+        if let Some(output_config) = body.get_mut("output_config").and_then(Value::as_object_mut) {
+            if output_config.remove("effort").is_some() {
+                changed = true;
+            }
+            output_config.is_empty()
+        } else {
+            false
+        };
+    if remove_output_config {
+        if let Some(root) = body.as_object_mut() {
+            root.remove("output_config");
+        }
+    }
+    changed
+}
+
 pub(super) fn apply_local_proxy_body_overrides(
     body: &mut Value,
     overrides: &LocalProxyRequestOverrides,
@@ -223,7 +253,15 @@ pub(super) fn apply_local_proxy_body_overrides(
         return false;
     }
 
-    merge_json_override(body, override_body)
+    let mut changed = merge_json_override(body, override_body);
+    if override_body
+        .pointer("/thinking/type")
+        .and_then(Value::as_str)
+        == Some("disabled")
+    {
+        changed |= sanitize_disabled_thinking_body(body);
+    }
+    changed
 }
 
 pub(super) fn merge_json_override(target: &mut Value, patch: &Value) -> bool {

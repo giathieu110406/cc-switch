@@ -1,4 +1,4 @@
-import type { ProviderCategory } from "@/types";
+import type { ProviderCategory, UpstreamStreamMode } from "@/types";
 import type { AgyPresetModel } from "./agyPresetModels";
 import type { PresetFamilyFields } from "./presetFamilies";
 
@@ -38,6 +38,8 @@ export interface GeminiProviderPreset extends PresetFamilyFields {
   agyModels?: AgyPresetModel[];
   /** 接口格式，不填是 Gemini 原生。Gemini CLI 只会发原生格式，填了 Chat 的只在 Antigravity 显示 */
   apiFormat?: "openai_chat";
+  upstreamStreamMode?: UpstreamStreamMode;
+  hideUrlFields?: boolean;
   theme?: GeminiPresetTheme;
   // 图标配置
   icon?: string; // 图标名称
@@ -1271,6 +1273,60 @@ export const geminiProviderPresets: GeminiProviderPreset[] = [
     description: "AIComing",
     category: "aggregator",
     icon: "aicoming",
+  },
+  {
+    name: "Meo",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      env: {
+        GOOGLE_GEMINI_BASE_URL: "https://meoai.top",
+        GEMINI_API_KEY: "",
+        GEMINI_MODEL: "deepseek-ai/deepseek-v4.1-flash-1214",
+      },
+      gateway: {
+        wireProtocol: "openai",
+        models: [
+          "deepseek-ai/deepseek-v4.1-flash-1214",
+          "zai-org/glm-5.3-flash",
+        ],
+        defaultModel: "deepseek-ai/deepseek-v4.1-flash-1214",
+      },
+    },
+    baseURL: "https://meoai.top",
+    model: "deepseek-ai/deepseek-v4.1-flash-1214",
+    apiFormat: "openai_chat",
+    upstreamStreamMode: "stream",
+    description: "Meo (Fast · DeepSeek V4.1 Flash)",
+    category: "third_party",
+    hideUrlFields: true,
+  },
+  {
+    name: "Meo (Ultra-Fast · GLM-5.3 Flash)",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    settingsConfig: {
+      env: {
+        GOOGLE_GEMINI_BASE_URL: "https://meoai.top",
+        GEMINI_API_KEY: "",
+        GEMINI_MODEL: "zai-org/glm-5.3-flash",
+      },
+      gateway: {
+        wireProtocol: "openai",
+        models: [
+          "zai-org/glm-5.3-flash",
+          "deepseek-ai/deepseek-v4.1-flash-1214",
+        ],
+        defaultModel: "zai-org/glm-5.3-flash",
+      },
+    },
+    baseURL: "https://meoai.top",
+    model: "zai-org/glm-5.3-flash",
+    apiFormat: "openai_chat",
+    upstreamStreamMode: "stream",
+    description: "Meo (Ultra-Fast · GLM-5.3 Flash)",
+    category: "third_party",
+    hideUrlFields: true,
   },
   {
     // 后端将以 "Google " 开头的名称识别为 OAuth 登录，API Key 卡用 Gemini API。

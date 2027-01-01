@@ -251,13 +251,8 @@ pub async fn handle_non_streaming(
     _connection_guard: Option<ActiveConnectionGuard>,
 ) -> Result<Response, ProxyError> {
     let (response, mut terminal_hook) = response.take_success_terminal_hook();
-    // 整包超时：仅在故障转移开启且配置值非零时生效
-    let body_timeout =
-        if ctx.app_config.auto_failover_enabled && ctx.app_config.non_streaming_timeout > 0 {
-            Duration::from_secs(ctx.app_config.non_streaming_timeout as u64)
-        } else {
-            Duration::ZERO
-        };
+    // 整包超时：故障转移开启时按配置值生效，关闭时按带上限的安全超时生效
+    let body_timeout = ctx.effective_non_streaming_timeout();
     let (mut response_headers, status, body_bytes) =
         read_decoded_body(response, ctx.tag, body_timeout).await?;
     if terminal_hook.is_some()
@@ -982,6 +977,25 @@ pub(crate) fn usage_logging_enabled(state: &ProxyState) -> bool {
 
 /// 内部使用量记录函数
 ///
+/// Detect whether the upstream returned a different model revision than requested
+/// (ignoring provider namespace prefix before `/`, case-insensitive).
+pub(crate) fn detect_upstream_model_drift(outbound_model: &str, response_model: &str) -> bool {
+    let normalize = |raw: &str| {
+        raw.trim()
+            .rsplit('/')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase()
+    };
+    let out = normalize(outbound_model);
+    let resp = normalize(response_model);
+    if out.is_empty() || resp.is_empty() || out == "unknown" || resp == "unknown" {
+        return false;
+    }
+    out != resp
+}
+
 /// `outbound_model` 是「按请求计价」模式的锚点：实际发往上游的模型
 /// （路由接管映射后的真值，无映射时等于 request_model）。该模式的语义是
 /// 「按代理发出的请求计价、不信任上游回显」，接管场景下发出的请求模型是
@@ -1023,6 +1037,13 @@ async fn log_usage_internal(
         let dedup_scope = super::usage::parser::dedup_scope_for_app(app_type, provider_id);
         request_id.unwrap_or_else(|| usage.dedup_request_id(dedup_scope))
     };
+
+    if detect_upstream_model_drift(outbound_model, model) {
+        log::warn!(
+            "[{app_type}] Upstream model drift detected: provider={provider_id}, outbound_model={outbound_model}, response_model={model}, cache_read={}, first_token_ms={first_token_ms:?}",
+            usage.cache_read_tokens
+        );
+    }
 
     log::debug!(
         "[{app_type}] 记录请求日志: id={request_id}, provider={provider_id}, model={model}, streaming={is_streaming}, status={status_code}, latency_ms={latency_ms}, first_token_ms={first_token_ms:?}, session={}, input={}, output={}, cache_read={}, cache_creation={}",
@@ -2525,6 +2546,30 @@ mod tests {
             .map_err(|e| AppError::Database(e.to_string()))?;
         assert_eq!(ids, ["agy:s:4"]);
         Ok(())
+    }
+
+    #[test]
+    fn detect_upstream_model_drift_ignores_prefix_and_flags_revision_change() {
+        assert!(!detect_upstream_model_drift(
+            "deepseek/deepseek-v4.1-flash-1214",
+            "deepseek-ai/deepseek-v4.1-flash-1214"
+        ));
+        assert!(!detect_upstream_model_drift(
+            "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+            "deepseek/deepseek-v4.1-flash-1214"
+        ));
+        assert!(detect_upstream_model_drift(
+            "deepseek/deepseek-v4.1-flash-1214",
+            "deepseek-ai/deepseek-v4.1-flash-1017"
+        ));
+        assert!(!detect_upstream_model_drift(
+            "",
+            "deepseek-ai/deepseek-v4.1-flash-1017"
+        ));
+        assert!(!detect_upstream_model_drift(
+            "unknown",
+            "deepseek-ai/deepseek-v4.1-flash-1017"
+        ));
     }
 
     #[tokio::test]

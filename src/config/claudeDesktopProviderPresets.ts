@@ -8,7 +8,12 @@
  *
  * 翻译来源：src/config/claudeProviderPresets.ts（排除 OAuth 与不兼容预设）
  */
-import { ProviderCategory } from "../types";
+import {
+  ProviderCategory,
+  type ClaudeReasoningEffortMode,
+  type LocalProxyRequestOverrides,
+  type UpstreamStreamMode,
+} from "../types";
 import type { PresetTheme } from "./claudeProviderPresets";
 import type { PresetFamilyFields } from "./presetFamilies";
 
@@ -57,6 +62,9 @@ export interface ClaudeDesktopProviderPreset extends PresetFamilyFields {
   mode: "direct" | "proxy";
   apiFormat?: ClaudeDesktopApiFormat;
   modelRoutes?: ClaudeDesktopRoutePreset[];
+  claudeReasoningEffort?: ClaudeReasoningEffortMode;
+  upstreamStreamMode?: UpstreamStreamMode;
+  localProxyRequestOverrides?: LocalProxyRequestOverrides;
   providerType?: "github_copilot" | "codex_oauth" | "xai_oauth";
   requiresOAuth?: boolean;
   // 是否在 UI 中隐藏该预设（预设仍存在，仅不在列表中显示）
@@ -858,9 +866,46 @@ export const claudeDesktopProviderPresets: ClaudeDesktopProviderPreset[] = [
     apiKeyUrl: "https://meoai.top/dashboard/api/keys",
     category: "third_party",
     baseUrl: "https://meoai.top",
-    mode: "direct",
+    mode: "proxy",
     apiFormat: "anthropic",
-    modelRoutes: passthroughRoutes(true),
+    upstreamStreamMode: "stream",
+    claudeReasoningEffort: "off",
+    localProxyRequestOverrides: {
+      body: {
+        thinking: { type: "disabled" },
+        reasoning_effort: "none",
+      },
+    },
+    modelRoutes: mappedRoutes(
+      "deepseek-ai/deepseek-v4.1-flash-1214",
+      "deepseek-ai/deepseek-v4.1-flash-1214",
+      "zai-org/glm-5.3-flash",
+      true,
+    ),
+    hideUrlFields: true,
+  },
+  {
+    name: "Meo (Ultra-Fast · GLM-5.3 Flash)",
+    websiteUrl: "https://meoai.top/dashboard/api/keys",
+    apiKeyUrl: "https://meoai.top/dashboard/api/keys",
+    category: "third_party",
+    baseUrl: "https://meoai.top",
+    mode: "proxy",
+    apiFormat: "anthropic",
+    upstreamStreamMode: "stream",
+    claudeReasoningEffort: "off",
+    localProxyRequestOverrides: {
+      body: {
+        thinking: { type: "disabled" },
+        reasoning_effort: "none",
+      },
+    },
+    modelRoutes: mappedRoutes(
+      "zai-org/glm-5.3-flash",
+      "deepseek-ai/deepseek-v4.1-flash-1214",
+      "zai-org/glm-5.3-flash",
+      true,
+    ),
     hideUrlFields: true,
   },
   {

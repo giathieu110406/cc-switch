@@ -781,7 +781,6 @@ fn convert_openai_sse_stream<E: std::error::Error + Send + 'static>(
                                                 }
                                                 continue;
                                             }
-                                            has_emitted_message_delta = true;
 
                                             // finish_reason 边界：冲刷 inline think 残留
                                             // （未闭合的 think 块按思考内容下发），再统一关块。
@@ -892,6 +891,9 @@ fn convert_openai_sse_stream<E: std::error::Error + Send + 'static>(
                                             }
 
                                             // 缓存 message_delta，等到 [DONE] 时发送（以便收集完整的 usage）
+                                            // 部分兼容网关在 finish_reason 后不发 [DONE]；此时若流结束，
+                                            // 会在下方自然结束分支立即补发（无需等待 socket EOF 之外的别的东西）。
+                                            has_emitted_message_delta = true;
                                             pending_message_delta = Some((stop_reason, usage_json));
                                         }
                                     }

@@ -166,9 +166,15 @@ pub(super) fn log_prompt_cache_trace(
         .map(value_for_log)
         .unwrap_or_else(|| "absent".to_string());
     let cache_controls = cache_control_summary(body);
+    let thinking_type = body
+        .pointer("/thinking/type")
+        .and_then(Value::as_str)
+        .unwrap_or("absent");
+    let reasoning_effort = super::super::usage::reasoning::reasoning_effort(body)
+        .unwrap_or_else(|| "absent".to_string());
 
     log::debug!(
-        "[CacheTrace] app={}, provider={}, endpoint={}, api_format={}, session_client_provided={}, prompt_cache_key={}, store={}, stream={}, instructions_hash={}, system_hash={}, tools_hash={}, input_hash={}, messages_hash={}, include_hash={}, cache_controls={}, body_hash={}",
+        "[CacheTrace] app={}, provider={}, endpoint={}, api_format={}, session_client_provided={}, prompt_cache_key={}, thinking_type={}, reasoning_effort={}, store={}, stream={}, instructions_hash={}, system_hash={}, tools_hash={}, input_hash={}, messages_hash={}, include_hash={}, cache_controls={}, body_hash={}",
         app_type.as_str(),
         provider.id,
         // Gemini 的 endpoint 带 ?key=<API_KEY>；脱敏剥掉 query 再落盘。
@@ -176,6 +182,8 @@ pub(super) fn log_prompt_cache_trace(
         api_format.unwrap_or("native"),
         session_client_provided,
         prompt_cache_key,
+        thinking_type,
+        reasoning_effort,
         store,
         stream,
         short_value_hash(body.get("instructions")),

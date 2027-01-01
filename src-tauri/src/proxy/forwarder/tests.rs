@@ -110,6 +110,35 @@ fn command_code_session_only_fills_a_missing_id() {
 }
 
 #[test]
+fn meoai_upstream_host_matching_and_session_pinning() {
+    for host in ["meoai.top", "api.meoai.top", "API.MEOAI.TOP:443"] {
+        assert!(is_meoai_upstream(Some(host)), "{host}");
+    }
+    for host in ["notmeoai.top", "meoai.top.evil.com", ""] {
+        assert!(!is_meoai_upstream(Some(host)), "{host}");
+    }
+    assert!(!is_meoai_upstream(None));
+
+    let mut bare = HeaderMap::new();
+    fill_meoai_session(&mut bare, Some("ccsw-stable-session".to_string()));
+    assert_eq!(
+        bare.get("x-session-id").and_then(|v| v.to_str().ok()),
+        Some("ccsw-stable-session")
+    );
+
+    let mut existing = HeaderMap::new();
+    existing.insert(
+        "x-session-id",
+        HeaderValue::from_static("client-session-123"),
+    );
+    fill_meoai_session(&mut existing, Some("ccsw-other".to_string()));
+    assert_eq!(
+        existing.get("x-session-id").and_then(|v| v.to_str().ok()),
+        Some("client-session-123")
+    );
+}
+
+#[test]
 fn conversation_fingerprint_is_stable_per_conversation() {
     let turn1 = json!({
         "system": "You are an assistant.",
@@ -139,6 +168,53 @@ fn conversation_fingerprint_is_stable_per_conversation() {
         a.starts_with("ccsw-"),
         "prefix keeps the origin recognisable: {a}"
     );
+}
+
+#[test]
+fn conversation_fingerprint_supports_agy_gemini_contents_and_cascade() {
+    let turn1 = json!({
+        "systemInstruction": {
+            "parts": [{"text": "You are an assistant.", "cache_control": {"type": "ephemeral"}}]
+        },
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": "first question"}]
+        }]
+    });
+    let turn2 = json!({
+        "systemInstruction": {
+            "parts": [{"text": "You are an assistant."}]
+        },
+        "contents": [
+            {"role": "user", "parts": [{"text": "first question"}]},
+            {"role": "model", "parts": [{"text": "answer"}]},
+            {"role": "user", "parts": [{"text": "follow-up"}]}
+        ]
+    });
+    let other = json!({
+        "systemInstruction": {"parts": [{"text": "You are an assistant."}]},
+        "contents": [{"role": "user", "parts": [{"text": "another conversation"}]}]
+    });
+    let a = conversation_fingerprint(&turn1).expect("gemini fingerprint");
+    let b = conversation_fingerprint(&turn2).expect("gemini turn 2 fingerprint");
+    let c = conversation_fingerprint(&other).expect("other gemini fingerprint");
+    assert_eq!(a, b);
+    assert_ne!(a, c);
+
+    // No system/content prefix yet: the client's cascade id is still a stable
+    // per-conversation identity, and two different cascades stay distinct.
+    let cascade_a = json!({"labels": {"cascade_id": "cascade-123", "last_step_index": 1}});
+    let cascade_b = json!({"labels": {"cascade_id": "cascade-123", "last_step_index": 2}});
+    let cascade_c = json!({"labels": {"cascade_id": "cascade-456"}});
+    assert_eq!(
+        conversation_fingerprint(&cascade_a),
+        conversation_fingerprint(&cascade_b)
+    );
+    assert_ne!(
+        conversation_fingerprint(&cascade_a),
+        conversation_fingerprint(&cascade_c)
+    );
+    assert!(conversation_fingerprint(&json!({"labels": {"cascade_id": "   "}})).is_none());
 }
 
 #[test]
@@ -284,6 +360,7 @@ fn test_forwarder(
         stack_request: false,
         failover_chain: false,
         last_outbound_model: std::sync::Mutex::new(None),
+        last_outbound_reasoning_effort: std::sync::Mutex::new(None),
         privacy_filter: PrivacyFilterConfig::default(),
         test_copilot_auth: None,
         test_codex_oauth: None,
@@ -849,6 +926,63 @@ fn local_proxy_body_overrides_deep_merge_final_body_without_stream() {
     assert_eq!(body["metadata"]["temperature"], 0.2);
     assert_eq!(body["metadata"]["top_p"], 0.9);
     assert_eq!(body["messages"], json!([]));
+}
+
+#[test]
+fn disabling_thinking_override_strips_budget_tokens_and_output_config_effort() {
+    let mut body = json!({
+        "model": "deepseek-ai/deepseek-v4.1-flash-1214",
+        "thinking": {
+            "type": "enabled",
+            "budget_tokens": 10000
+        },
+        "output_config": {
+            "effort": "medium"
+        },
+        "messages": [{"role": "user", "content": "hi"}]
+    });
+    let overrides = LocalProxyRequestOverrides {
+        headers: Default::default(),
+        body: Some(json!({
+            "thinking": { "type": "disabled" },
+            "reasoning_effort": "none"
+        })),
+    };
+
+    assert!(apply_local_proxy_body_overrides(&mut body, &overrides));
+    assert_eq!(body["thinking"], json!({ "type": "disabled" }));
+    assert!(body.pointer("/thinking/budget_tokens").is_none());
+    assert!(body.get("output_config").is_none());
+    assert_eq!(body["reasoning_effort"], json!("none"));
+    assert_eq!(
+        crate::proxy::usage::reasoning::reasoning_effort(&body).as_deref(),
+        Some("none")
+    );
+}
+
+#[test]
+fn disabling_thinking_override_preserves_other_output_config_fields() {
+    let mut body = json!({
+        "model": "deepseek-ai/deepseek-v4.1-flash-1214",
+        "thinking": { "type": "adaptive" },
+        "output_config": {
+            "effort": "high",
+            "format": { "type": "json_schema" }
+        }
+    });
+    let overrides = LocalProxyRequestOverrides {
+        headers: Default::default(),
+        body: Some(json!({
+            "thinking": { "type": "disabled" }
+        })),
+    };
+
+    assert!(apply_local_proxy_body_overrides(&mut body, &overrides));
+    assert_eq!(body["thinking"], json!({ "type": "disabled" }));
+    assert_eq!(
+        body["output_config"],
+        json!({ "format": { "type": "json_schema" } })
+    );
 }
 
 #[test]

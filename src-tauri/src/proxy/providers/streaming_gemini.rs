@@ -492,7 +492,6 @@ fn convert_gemini_stream<E: std::error::Error + Send + 'static>(
             provider_id.as_deref(),
             session_id.as_deref(),
         ) {
-            let tool_calls = tool_call_snapshots.clone();
             let shadow_text = if accumulated_text.is_empty() {
                 blocked_text.as_deref()
             } else {
@@ -501,14 +500,14 @@ fn convert_gemini_stream<E: std::error::Error + Send + 'static>(
             let shadow_parts = build_shadow_assistant_parts(
                 shadow_text,
                 text_thought_signature.as_deref(),
-                &tool_calls,
+                &tool_call_snapshots,
             );
             if !shadow_parts.is_empty() {
                 store.record_assistant_turn(
                     provider_id,
                     session_id,
                     json!({ "parts": shadow_parts }),
-                    tool_calls.clone(),
+                    tool_call_snapshots.clone(),
                 );
             }
         }
@@ -540,8 +539,8 @@ fn convert_gemini_stream<E: std::error::Error + Send + 'static>(
         // segment the accumulated text into multiple content blocks at
         // tool-call boundaries, and flush in original order.
         // ------------------------------------------------------------------
-        let tool_calls = tool_call_snapshots;
-        for tool_call in &tool_calls {
+        let tool_calls = &tool_call_snapshots;
+        for tool_call in tool_calls {
             let index = next_content_index;
             next_content_index += 1;
 
