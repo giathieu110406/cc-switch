@@ -1,0 +1,19 @@
+{
+  "version": "4.0.67",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Meo 预设默认启用流式",
+      "zh-TW": "Meo 預設啟用串流",
+      "en": "Meo presets enable streaming by default",
+      "ja": "Meo プリセットの既定でストリーミング"
+    },
+    {
+      "type": "improve",
+      "zh": "优化 Meo 会话复用与 Gemini 流式",
+      "zh-TW": "最佳化 Meo 工作階段重用與 Gemini 串流",
+      "en": "Improved Meo session reuse and Gemini streaming",
+      "ja": "Meo のセッション再利用と Gemini ストリーミングを改善"
+    }
+  ]
+}
