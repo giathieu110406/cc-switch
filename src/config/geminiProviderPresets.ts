@@ -95,6 +95,41 @@ export const geminiProviderPresets: GeminiProviderPreset[] = [
     icon: "packycode",
   },
   {
+    name: "Cel",
+    websiteUrl: "https://vercel.com/ai-gateway",
+    apiKeyUrl:
+      "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys",
+    settingsConfig: {
+      env: {
+        GOOGLE_GEMINI_BASE_URL: "https://ai-gateway.vercel.sh/coding-agent/v1",
+        GEMINI_API_KEY: "",
+        GEMINI_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      },
+      gateway: {
+        wireProtocol: "openai",
+        models: ["deepseek/deepseek-v4.1-flash-1214"],
+        defaultModel: "deepseek/deepseek-v4.1-flash-1214",
+        modelOptions: {
+          "deepseek/deepseek-v4.1-flash-1214": {
+            displayName: "DeepSeek V4.1 Flash 1214",
+            maxTokens: 1048576,
+            maxOutputTokens: 262144,
+            effortVariants: ["low", "high", "max"],
+            defaultEffort: "high",
+          },
+        },
+      },
+    },
+    baseURL: "https://ai-gateway.vercel.sh/coding-agent/v1",
+    model: "deepseek/deepseek-v4.1-flash-1214",
+    apiFormat: "openai_chat",
+    upstreamStreamMode: "stream",
+    description: "Cel (Vercel AI Gateway · DeepSeek V4.1 Flash 1214)",
+    category: "aggregator",
+    endpointCandidates: ["https://ai-gateway.vercel.sh/coding-agent/v1"],
+    icon: "vercel",
+  },
+  {
     name: "APINebula",
     websiteUrl: "https://apinebula.cc",
     apiKeyUrl: "https://apinebula.cc/VjM74M",

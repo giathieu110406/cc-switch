@@ -84,7 +84,36 @@ export interface ProviderPreset extends PresetFamilyFields {
   modelsUrl?: string;
 }
 
+/**
+ * Cel is the Vercel AI Gateway preset: the Claude Code surface takes
+ * Anthropic Messages and the coding-agent surface serves model discovery.
+ * DeepSeek V4.1 Flash 1214 is the default across the local tiers; the
+ * vercel AI Gateway preset keeps the official Claude tiers.
+ */
 export const providerPresets: ProviderPreset[] = [
+  {
+    name: "Cel",
+    websiteUrl: "https://vercel.com/ai-gateway",
+    apiKeyUrl:
+      "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys",
+    settingsConfig: {
+      env: {
+        ANTHROPIC_BASE_URL: "https://ai-gateway.vercel.sh/claude-code",
+        ANTHROPIC_AUTH_TOKEN: "",
+        ANTHROPIC_API_KEY: "",
+        ANTHROPIC_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+        ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+        ANTHROPIC_SMALL_FAST_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+        CLAUDE_CODE_SUBAGENT_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      },
+    },
+    category: "aggregator",
+    endpointCandidates: ["https://ai-gateway.vercel.sh/claude-code"],
+    modelsUrl: "https://ai-gateway.vercel.sh/coding-agent/v1/models",
+    icon: "vercel",
+  },
   {
     name: "TokenPlus",
     websiteUrl: "https://www.tokenplus.cn/",

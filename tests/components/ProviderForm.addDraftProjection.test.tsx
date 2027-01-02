@@ -287,6 +287,49 @@ describe("新增对话框的草稿投影", () => {
     expect(screen.queryByText("ModelGo")).not.toBeInTheDocument();
   });
 
+  it("Cel：Antigravity 走 Vercel AI Gateway，保存 DeepSeek V4.1 Flash 1214", async () => {
+    const bases: Base[] = [];
+    const onSubmit = vi.fn();
+    const { unmount } = renderForm("agy", bases, onSubmit);
+    await nextBase(bases, 0);
+
+    const seen = bases.length;
+    clickPreset("Cel");
+    await nextBase(bases, seen);
+    fireEvent.change(document.getElementById("apiKey")!, {
+      target: { value: "fixture-key" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "save" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    const settings = JSON.parse(onSubmit.mock.calls[0][0].settingsConfig);
+    expect(settings.env).toMatchObject({
+      GOOGLE_GEMINI_BASE_URL: "https://ai-gateway.vercel.sh/coding-agent/v1",
+      GEMINI_API_KEY: "fixture-key",
+      GEMINI_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+    });
+    expect(settings.gateway).toMatchObject({
+      wireProtocol: "openai",
+      models: ["deepseek/deepseek-v4.1-flash-1214"],
+      defaultModel: "deepseek/deepseek-v4.1-flash-1214",
+      modelOptions: {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          displayName: "DeepSeek V4.1 Flash 1214",
+          maxTokens: 1048576,
+          maxOutputTokens: 262144,
+          effortVariants: ["low", "high", "max"],
+          defaultEffort: "high",
+        },
+      },
+    });
+    unmount();
+
+    const geminiBases: Base[] = [];
+    renderForm("gemini", geminiBases);
+    await nextBase(geminiBases, 0);
+    expect(screen.queryByText("Cel")).not.toBeInTheDocument();
+  });
+
   it("Grok Build：选预设后显示投影内容，切到官方卡作废底", async () => {
     const bases: Base[] = [];
     renderForm("grokbuild", bases);

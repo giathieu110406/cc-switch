@@ -50,6 +50,43 @@ describe("Antigravity preset models", () => {
     expect(agyPresetSettings(preset)).toBe(preset.settingsConfig);
   });
 
+  it("keeps Cel's Vercel OpenAI gateway settings intact", () => {
+    const cel = geminiProviderPresets.find((preset) => preset.name === "Cel")!;
+    expect(cel).toMatchObject({
+      category: "aggregator",
+      apiFormat: "openai_chat",
+      baseURL: "https://ai-gateway.vercel.sh/coding-agent/v1",
+      model: "deepseek/deepseek-v4.1-flash-1214",
+    });
+    expect(cel.family).toBeUndefined();
+    const settings = agyPresetSettings(cel) as {
+      env: Record<string, string>;
+      gateway: unknown;
+    };
+    expect(settings.env).toEqual({
+      GOOGLE_GEMINI_BASE_URL: "https://ai-gateway.vercel.sh/coding-agent/v1",
+      GEMINI_API_KEY: "",
+      GEMINI_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+    });
+    expect(settings.gateway).toMatchObject({
+      wireProtocol: "openai",
+      models: ["deepseek/deepseek-v4.1-flash-1214"],
+      defaultModel: "deepseek/deepseek-v4.1-flash-1214",
+      modelOptions: {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          displayName: "DeepSeek V4.1 Flash 1214",
+          maxTokens: 1048576,
+          maxOutputTokens: 262144,
+          effortVariants: ["low", "high", "max"],
+          defaultEffort: "high",
+        },
+      },
+    });
+    const draft = agyGatewayFromSettings(settings);
+    expect(agyRowsWithIssue(draft)).toEqual([]);
+    expect(agyGatewayToSettings(draft)).toEqual(settings.gateway);
+  });
+
   it.each(withModels.map((preset) => [preset.name, preset] as const))(
     "%s survives the form round trip",
     (_name, preset) => {

@@ -56,6 +56,35 @@ describe("Codex Provider Preset", () => {
   });
 });
 
+describe("Cel Provider Preset", () => {
+  const cel = providerPresets.find((p) => p.name === "Cel");
+
+  it("should route Claude Code through Vercel AI Gateway with DeepSeek V4.1 Flash 1214 on every tier", () => {
+    expect(cel).toBeDefined();
+    expect(cel).toMatchObject({
+      category: "aggregator",
+      icon: "vercel",
+      websiteUrl: "https://vercel.com/ai-gateway",
+      endpointCandidates: ["https://ai-gateway.vercel.sh/claude-code"],
+      modelsUrl: "https://ai-gateway.vercel.sh/coding-agent/v1/models",
+    });
+    const env = (cel!.settingsConfig as any).env;
+    expect(env).toEqual({
+      ANTHROPIC_BASE_URL: "https://ai-gateway.vercel.sh/claude-code",
+      ANTHROPIC_AUTH_TOKEN: "",
+      ANTHROPIC_API_KEY: "",
+      ANTHROPIC_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      ANTHROPIC_SMALL_FAST_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+      CLAUDE_CODE_SUBAGENT_MODEL: "deepseek/deepseek-v4.1-flash-1214",
+    });
+    expect(cel!.family).toBeUndefined();
+    expect(cel!.hideUrlFields).toBeUndefined();
+  });
+});
+
 describe("OpenCode Go Provider Preset", () => {
   const openCodeGo = providerPresets.find((p) => p.name === "OpenCode Go");
 
