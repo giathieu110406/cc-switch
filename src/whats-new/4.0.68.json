@@ -1,0 +1,12 @@
+{
+  "version": "4.0.68",
+  "items": [
+    {
+      "type": "new",
+      "zh": "新增 Cel 预设供应商（Vercel AI Gateway）",
+      "zh-TW": "新增 Cel 預設供應商（Vercel AI Gateway）",
+      "en": "Added Cel provider presets for Vercel AI Gateway with DeepSeek V4.1 Flash 1214",
+      "ja": "Cel プロバイダープリセット（Vercel AI Gateway）を追加"
+    }
+  ]
+}
